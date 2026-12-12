@@ -378,6 +378,8 @@ private fun DiscoveredMedia.toMediaItem(): MediaItem {
 @Composable
 private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
     val context = LocalContext.current
+    val library = remember { LocalLibraryDatabase.get(context) }
+    var favorite by remember(media.id) { mutableStateOf(library.isFavorite(media.id)) }
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -388,6 +390,13 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
             Spacer(Modifier.height(14.dp))
             Text(media.title, fontSize = 30.sp, fontWeight = FontWeight.Bold)
             Text(media.year + " · " + media.country, color = Color.LightGray)
+            OutlinedButton(onClick = {
+                favorite = library.toggleFavorite(
+                    media.id, media.title, media.category, media.year, media.providerPageUrl
+                )
+            }) {
+                Text(if (favorite) "★ Guardado en favoritos" else "☆ Añadir a favoritos")
+            }
         }
         item {
             Text("SINOPSIS", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
