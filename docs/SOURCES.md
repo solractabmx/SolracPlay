@@ -121,3 +121,5 @@ Estos indicadores no son una prueba de reproducción, no comprueban derechos y n
 El orden de descubrimiento combina 85% de relevancia textual y 15% de señal técnica del proveedor. La señal técnica usa la tasa histórica de éxito y la duración de la última respuesta registrada. Se exige una muestra mínima de tres consultas; sin historial suficiente, el proveedor recibe una prioridad neutral para no perjudicar a fuentes nuevas. Los candidatos incluyen `rankingReason` para explicar la coincidencia y el historial utilizado.
 
 La deduplicación entre proveedores usa título normalizado, año de cuatro dígitos y tipo de medio. Si no hay año, se conserva la identidad original del proveedor para no fusionar remakes o ediciones distintas. La selección técnica no verifica licencias ni autoriza reproducción: todos los resultados siguen `REVIEW_REQUIRED` y `playable=false`.
+
+Las consultas marcadas `PAUSED` no incrementan el tamaño de muestra ni se cuentan como fallos en la tasa de éxito del proveedor. Así, desactivar temporalmente una fuente no deteriora artificialmente su puntuación cuando vuelva a habilitarse.
