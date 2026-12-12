@@ -29,18 +29,54 @@ data class MediaItem(
     val category: String,
     val year: String,
     val description: String,
+    val synopsis: String,
+    val originalTitle: String = title,
+    val genres: List<String> = emptyList(),
+    val country: String = "No disponible",
+    val duration: String = "No disponible",
+    val director: String = "No disponible",
+    val cast: List<String> = emptyList(),
+    val studio: String = "No disponible",
+    val audioLanguages: List<String> = emptyList(),
+    val subtitleLanguages: List<String> = emptyList(),
     val playbackUrl: String? = null,
     val license: String = "Pendiente de verificar",
-    val rightsVerified: Boolean = false
+    val rightsVerified: Boolean = false,
+    val providerName: String = "Fuente pendiente de verificar",
+    val providerPageUrl: String? = null
 )
 
 private val demoItems = listOf(
-    MediaItem("sample-1", "Big Buck Bunny", "Animación", "2008",
-        "Cortometraje de animación utilizado como muestra multimedia.",
-        null, "Verificar licencia antes de distribución"),
-    MediaItem("sample-2", "Sintel", "Animación", "2010",
-        "Cortometraje de Blender Foundation.",
-        null, "Verificar licencia antes de distribución")
+    MediaItem(
+        id = "big-buck-bunny",
+        title = "Big Buck Bunny",
+        category = "Película",
+        year = "2008",
+        description = "Cortometraje de animación de Blender Foundation.",
+        synopsis = "Un conejo gigante y tranquilo vive en un bosque. Cuando tres roedores comienzan a molestar a las pequeñas criaturas del lugar, Bunny decide intervenir y darles una lección.",
+        genres = listOf("Animación", "Comedia", "Cortometraje"),
+        country = "Países Bajos",
+        duration = "10 minutos",
+        director = "Sacha Goedegebure",
+        studio = "Blender Foundation",
+        audioLanguages = listOf("Inglés"),
+        license = "Pendiente de verificación"
+    ),
+    MediaItem(
+        id = "sintel",
+        title = "Sintel",
+        category = "Película",
+        year = "2010",
+        description = "Una joven emprende un viaje para encontrar al pequeño dragón que considera su amigo.",
+        synopsis = "Sintel sigue a una joven solitaria que encuentra y cuida a un pequeño dragón. Cuando lo pierde, inicia una búsqueda peligrosa que la lleva a descubrir verdades inesperadas.",
+        genres = listOf("Animación", "Fantasía", "Aventura"),
+        country = "Países Bajos",
+        duration = "15 minutos",
+        director = "Colin Levy",
+        studio = "Blender Foundation",
+        audioLanguages = listOf("Inglés"),
+        license = "Pendiente de verificación"
+    )
 )
 
 class MainActivity : ComponentActivity() {
@@ -102,7 +138,7 @@ private fun Header() {
             .padding(horizontal = 20.dp, vertical = 22.dp)
     ) {
         Text("SOLRACPLAY", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Black)
-        Text("Tu entretenimiento, en un solo lugar", color = Color.LightGray, fontSize = 12.sp)
+        Text("Entretenimiento gratuito para ver en línea", color = Color.LightGray, fontSize = 12.sp)
     }
 }
 
@@ -113,7 +149,11 @@ private fun CatalogScreen(
     onSelect: (MediaItem) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
-    val filtered = items.filter { it.title.contains(query, ignoreCase = true) }
+    val filtered = items.filter {
+        it.title.contains(query, ignoreCase = true) ||
+            it.synopsis.contains(query, ignoreCase = true) ||
+            it.genres.any { genre -> genre.contains(query, ignoreCase = true) }
+    }
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -125,14 +165,14 @@ private fun CatalogScreen(
             OutlinedTextField(
                 value = query, onValueChange = { query = it },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Buscar películas y contenido") },
+                placeholder = { Text("Buscar título, sinopsis o género") },
                 singleLine = true
             )
             Spacer(Modifier.height(14.dp))
-            Text("Contenido de muestra", color = Color.LightGray)
+            Text("Selecciona un título para consultar su ficha", color = Color.LightGray)
         }
         if (filtered.isEmpty()) {
-            item { Text("No hay elementos en esta sección todavía.", color = Color.LightGray) }
+            item { Text("No hay resultados en esta sección todavía.", color = Color.LightGray) }
         }
         items(filtered) { item ->
             Card(
@@ -143,9 +183,11 @@ private fun CatalogScreen(
                 Column(Modifier.padding(16.dp)) {
                     Text(item.category.uppercase(), color = Accent, fontSize = 11.sp)
                     Text(item.title, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Text("${item.year} · ${item.license}", color = Color.LightGray, fontSize = 11.sp)
+                    Text("${item.year} · ${item.genres.joinToString(" · ")}", color = Color.LightGray, fontSize = 11.sp)
                     Spacer(Modifier.height(8.dp))
                     Text(item.description, color = Color(0xFFD0D5E2))
+                    Spacer(Modifier.height(8.dp))
+                    Text("Ver sinopsis y metadatos →", color = Accent, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -154,22 +196,59 @@ private fun CatalogScreen(
 
 @Composable
 private fun DetailScreen(item: MediaItem, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("← Volver", modifier = Modifier.clickable { onBack() }, color = Accent)
-        Spacer(Modifier.height(20.dp))
-        Text(item.title, fontSize = 30.sp, fontWeight = FontWeight.Bold)
-        Text("${item.category} · ${item.year}", color = Color.LightGray)
-        Text(item.description)
-        Text("Estado de derechos: ${item.license}", color = Color(0xFFFFD180))
-        if (item.rightsVerified && !item.playbackUrl.isNullOrBlank()) {
-            Media3Player(
-                sourceUrl = item.playbackUrl,
-                title = item.title,
-                modifier = Modifier.fillMaxWidth().height(240.dp)
-            )
-        } else {
-            Text("La reproducción se habilitará cuando exista una fuente HTTPS y sus derechos estén verificados.")
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(vertical = 20.dp)
+    ) {
+        item {
+            Text("← Volver al catálogo", modifier = Modifier.clickable { onBack() }, color = Accent)
+            Spacer(Modifier.height(14.dp))
+            Text(item.title, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            Text(item.genres.joinToString(" · "), color = Accent)
+            Text("${item.year} · ${item.duration} · ${item.country}", color = Color.LightGray)
         }
+        item {
+            Text("SINOPSIS", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text(item.synopsis, color = Color(0xFFE0E4EF), lineHeight = 22.sp)
+        }
+        item {
+            Text("DETALLES", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            MetadataRow("Título original", item.originalTitle)
+            MetadataRow("Dirección", item.director)
+            MetadataRow("Reparto", item.cast.joinToString().ifBlank { "No disponible" })
+            MetadataRow("Productora", item.studio)
+            MetadataRow("Audio", item.audioLanguages.joinToString().ifBlank { "No disponible" })
+            MetadataRow("Subtítulos", item.subtitleLanguages.joinToString().ifBlank { "No especificados" })
+            MetadataRow("Fuente", item.providerName)
+            MetadataRow("Licencia", item.license)
+        }
+        item {
+            Text("REPRODUCCIÓN", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            if (item.rightsVerified && !item.playbackUrl.isNullOrBlank()) {
+                Media3Player(
+                    sourceUrl = item.playbackUrl,
+                    title = item.title,
+                    modifier = Modifier.fillMaxWidth().height(240.dp)
+                )
+            } else {
+                Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
+                    Text(
+                        "Todavía no hay una fuente autorizada y verificada para reproducir este contenido. La ficha informativa sí está disponible.",
+                        modifier = Modifier.padding(16.dp),
+                        color = Color.LightGray
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MetadataRow(label: String, value: String) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+        Text(label, color = Color.LightGray, fontSize = 11.sp)
+        Text(value, color = Color.White, fontSize = 14.sp)
     }
 }
 
