@@ -58,7 +58,7 @@ fun Media3Player(
     val validHttps = parsedUri?.scheme.equals("https", ignoreCase = true) &&
         !parsedUri?.host.isNullOrBlank()
 
-    val player = remember(sourceUrl) {
+    val player = remember(sourceUrl, progressSeriesId, progressEpisodeId, rememberPosition) {
         if (!validHttps) null else ExoPlayer.Builder(context).build().apply {
             val mediaItemBuilder = MediaItem.Builder().setUri(sourceUrl)
             if (sourceUrl.substringBefore('?').endsWith(".m3u8", ignoreCase = true)) {
