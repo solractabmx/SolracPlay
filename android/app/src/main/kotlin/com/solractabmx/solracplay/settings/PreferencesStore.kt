@@ -9,7 +9,8 @@ data class AppPreferences(
     val preferredAudio: String = "Idioma del dispositivo",
     val autoPlayNext: Boolean = true,
     val rememberPosition: Boolean = true,
-    val safeExternalLinks: Boolean = true
+    val safeExternalLinks: Boolean = true,
+    val recommendationsEnabled: Boolean = true
 )
 
 object PreferencesStore {
@@ -24,7 +25,8 @@ object PreferencesStore {
             preferredAudio = p.getString("preferred_audio", "Idioma del dispositivo") ?: "Idioma del dispositivo",
             autoPlayNext = p.getBoolean("auto_play_next", true),
             rememberPosition = p.getBoolean("remember_position", true),
-            safeExternalLinks = p.getBoolean("safe_external_links", true)
+            safeExternalLinks = p.getBoolean("safe_external_links", true),
+            recommendationsEnabled = p.getBoolean("recommendations_enabled", true)
         )
     }
 
@@ -37,6 +39,7 @@ object PreferencesStore {
             .putBoolean("auto_play_next", preferences.autoPlayNext)
             .putBoolean("remember_position", preferences.rememberPosition)
             .putBoolean("safe_external_links", preferences.safeExternalLinks)
+            .putBoolean("recommendations_enabled", preferences.recommendationsEnabled)
             .apply()
     }
 }
