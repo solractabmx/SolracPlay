@@ -3,8 +3,10 @@ package com.solractabmx.solracplay.catalog
 import android.content.Context
 import com.solractabmx.solracplay.data.LocalLibraryDatabase
 import com.solractabmx.solracplay.discovery.DiscoveredMedia
+import com.solractabmx.solracplay.recommendations.RecommendationProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.Locale
 
 
 data class ContinueWatchingEntry(
@@ -12,6 +14,12 @@ data class ContinueWatchingEntry(
     val season: CatalogSeason,
     val episode: CatalogEpisode,
     val progress: EpisodePlaybackProgress
+)
+
+data class RecommendationEntry(
+    val item: CatalogItem,
+    val reason: String,
+    val score: Int
 )
 
 object CatalogRepository {
@@ -94,22 +102,111 @@ object CatalogRepository {
         }.take(limit.coerceIn(1, 20))
     }
 
-    fun recommendations(context: Context, limit: Int = 12): List<CatalogItem> {
+    fun recommendations(
+        context: Context,
+        limit: Int = 12,
+        enabled: Boolean = true
+    ): List<RecommendationEntry> {
+        if (!enabled) return emptyList()
         val catalog = CatalogDatabase.get(context)
         val library = LocalLibraryDatabase.get(context)
-        val seedIds = (library.getFavorites().map { it.mediaId } +
-            library.getHistory(30).map { it.mediaId }).distinct()
-        val seeds = catalog.getItemsByIds(seedIds)
-        val preferredKind = seeds.groupingBy { it.kind }.eachCount()
-            .maxByOrNull { it.value }?.key
-        val preferredCountry = seeds.map { it.country }.firstOrNull { it.isNotBlank() }
-        val candidates = catalog.search(CatalogFilter(limit = 200))
-            .filter { it.id !in seedIds }
-        val ranked = candidates.sortedByDescending { candidate ->
-            (if (preferredKind != null && candidate.kind == preferredKind) 3 else 0) +
-                (if (!preferredCountry.isNullOrBlank() && candidate.country.equals(preferredCountry, true)) 2 else 0) +
-                (if (candidate.posterUrl != null) 1 else 0)
+        val favorites = library.getFavorites()
+        val history = library.getHistory(60)
+        val favoriteIds = favorites.map { it.mediaId }.toSet()
+        val historyIds = history.map { it.mediaId }.toSet()
+        val excludedIds = favoriteIds + historyIds
+
+        val seeds = catalog.getItemsByIds((favoriteIds + historyIds).toList())
+        val favoriteSeeds = seeds.filter { it.id in favoriteIds }
+        val historySeeds = seeds.filter { it.id in historyIds }
+        val preferredGenres = weightedValues(favoriteSeeds, historySeeds) { it.genres }
+        val preferredLanguages = weightedValues(favoriteSeeds, historySeeds) { listOf(it.language) }
+        val preferredCountries = weightedValues(favoriteSeeds, historySeeds) { listOf(it.country) }
+        val preferredKinds = weightedValues(favoriteSeeds, historySeeds) { listOf(it.kind.wireValue) }
+        val searchTerms = RecommendationProfile.searchTerms(context)
+        val hasSignals = preferredGenres.isNotEmpty() || preferredLanguages.isNotEmpty() ||
+            preferredCountries.isNotEmpty() || preferredKinds.isNotEmpty() || searchTerms.isNotEmpty()
+
+        val candidates = catalog.search(CatalogFilter(limit = 500))
+            .filter { it.id !in excludedIds }
+            .mapNotNull { candidate ->
+                val reasons = mutableListOf<String>()
+                var score = 0
+                val genres = candidate.genres.map(::normalize).filter(String::isNotBlank).toSet()
+                val genreMatches = genres.filter { it in preferredGenres }
+                if (genreMatches.isNotEmpty()) {
+                    val points = genreMatches.sumOf { preferredGenres[it] ?: 0 }
+                    score += points
+                    reasons += "Género: " + genreMatches.take(2).joinToString(", ") { displayValue(candidate.genres, it) }
+                }
+                val language = normalize(candidate.language)
+                if (language.isNotBlank() && (preferredLanguages[language] ?: 0) > 0) {
+                    score += preferredLanguages[language] ?: 0
+                    reasons += "Idioma que sueles consultar"
+                }
+                val country = normalize(candidate.country)
+                if (country.isNotBlank() && (preferredCountries[country] ?: 0) > 0) {
+                    score += preferredCountries[country] ?: 0
+                    reasons += "País de títulos de tu biblioteca"
+                }
+                val kind = candidate.kind.wireValue
+                if ((preferredKinds[kind] ?: 0) > 0) {
+                    score += preferredKinds[kind] ?: 0
+                    reasons += "Tipo de contenido que consultas"
+                }
+                val searchable = normalize(candidate.title + " " + candidate.synopsis + " " + candidate.genres.joinToString(" "))
+                val termMatches = searchTerms.filter { searchable.contains(it) }
+                if (termMatches.isNotEmpty()) {
+                    score += termMatches.size * 3
+                    reasons += "Coincide con tus búsquedas"
+                }
+                if (candidate.posterUrl != null) score += 1
+                if (!hasSignals) reasons += "Descubrimiento general para empezar"
+                if (score == 0 && hasSignals) null
+                else RecommendationEntry(candidate, reasons.distinct().take(2).joinToString(" · "), score)
+            }
+            .sortedWith(compareByDescending<RecommendationEntry> { it.score }.thenBy { it.item.title.lowercase(Locale.ROOT) })
+
+        // Avoid a home shelf dominated by a single genre or provider.
+        val selected = mutableListOf<RecommendationEntry>()
+        val genreCounts = mutableMapOf<String, Int>()
+        val providerCounts = mutableMapOf<String, Int>()
+        candidates.forEach { entry ->
+            if (selected.size >= limit.coerceIn(1, 30)) return@forEach
+            val genre = entry.item.genres.firstOrNull()?.let(::normalize).orEmpty()
+            val provider = normalize(entry.item.providerId)
+            if ((genre.isNotBlank() && (genreCounts[genre] ?: 0) >= 3) ||
+                (provider.isNotBlank() && (providerCounts[provider] ?: 0) >= 4)) return@forEach
+            selected += entry
+            if (genre.isNotBlank()) genreCounts[genre] = (genreCounts[genre] ?: 0) + 1
+            if (provider.isNotBlank()) providerCounts[provider] = (providerCounts[provider] ?: 0) + 1
         }
-        return ranked.take(limit)
+        return selected
     }
+
+    private fun <T> weightedValues(
+        favorites: List<CatalogItem>,
+        history: List<CatalogItem>,
+        values: (CatalogItem) -> List<T>
+    ): Map<String, Int> {
+        val result = mutableMapOf<String, Int>()
+        favorites.forEach { item ->
+            values(item).map { normalize(it.toString()) }.filter(String::isNotBlank).distinct()
+                .forEach { result[it] = (result[it] ?: 0) + 5 }
+        }
+        history.forEachIndexed { index, item ->
+            val weight = (3 - index / 15).coerceAtLeast(1)
+            values(item).map { normalize(it.toString()) }.filter(String::isNotBlank).distinct()
+                .forEach { result[it] = (result[it] ?: 0) + weight }
+        }
+        return result
+    }
+
+    private fun normalize(value: String): String =
+        java.text.Normalizer.normalize(value.lowercase(Locale.ROOT), java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{Mn}+"), "")
+            .trim()
+
+    private fun displayValue(values: List<String>, normalized: String): String =
+        values.firstOrNull { normalize(it) == normalized } ?: normalized.replaceFirstChar { it.uppercase() }
 }
