@@ -448,7 +448,7 @@ private fun DiscoveryCatalogScreen(
             categoryFilter != "movie" || item.kind in setOf(MediaKind.MOVIE, MediaKind.DOCUMENTARY)
         }.map { it.toMediaItem() }
     }
-    val recommendationEntries = remember(response, query, preferences.recommendationsEnabled) {
+    val recommendationEntries = remember(response, query, recommendationsEnabled) {
         if (heading == "Descubre" && query.isBlank()) CatalogRepository.recommendations(context, 12, recommendationsEnabled)
         else emptyList()
     }
