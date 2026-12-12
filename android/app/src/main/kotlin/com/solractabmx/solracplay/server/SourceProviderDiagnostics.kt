@@ -43,14 +43,14 @@ object SourceProviderDiagnostics {
 
     @Synchronized
     fun recordSkipped(providerId: String, durationMs: Long, reason: String) {
-        update(providerId, "PAUSED", durationMs, 0, reason.take(240))
+        update(providerId, "PAUSED", durationMs, 0, reason.take(240), countAttempt = false)
     }
 
     @Synchronized
-    private fun update(providerId: String, status: String, durationMs: Long, resultCount: Int, error: String) {
+    private fun update(providerId: String, status: String, durationMs: Long, resultCount: Int, error: String, countAttempt: Boolean = true) {
         if (SourceProviderRegistry.find(providerId) == null) return
         val previous = read(providerId)
-        val total = previous?.totalRequests?.plus(1) ?: 1
+        val total = (previous?.totalRequests ?: 0) + if (countAttempt) 1 else 0
         val successes = (previous?.successfulRequests ?: 0) + if (status == "ONLINE") 1 else 0
         val json = JSONObject()
             .put("providerId", providerId)
