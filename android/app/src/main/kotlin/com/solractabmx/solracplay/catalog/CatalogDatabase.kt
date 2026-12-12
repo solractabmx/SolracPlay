@@ -223,7 +223,17 @@ class CatalogDatabase private constructor(context: Context) :
         ).use { cursor ->
             while (cursor.moveToNext()) result += cursor.toCatalogItem()
         }
-        return result
+        return if (term.isBlank()) result else result.sortedWith(
+            compareBy<CatalogItem> {
+                when {
+                    it.title.equals(term, ignoreCase = true) -> 0
+                    it.title.startsWith(term, ignoreCase = true) -> 1
+                    it.title.contains(term, ignoreCase = true) -> 2
+                    it.originalTitle.contains(term, ignoreCase = true) -> 3
+                    else -> 4
+                }
+            }.thenByDescending { it.updatedAt }
+        )
     }
 
     fun getItemsByIds(ids: List<String>): List<CatalogItem> {
