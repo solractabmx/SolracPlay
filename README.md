@@ -34,7 +34,8 @@ Las preferencias, historial y favoritos se guardan localmente. No se necesita Fi
 Internet Archive, Wikimedia Commons y NASA Image and Video Library se consultan como catálogos de metadatos. Los resultados se marcan `REVIEW_REQUIRED`: encontrar un archivo o una licencia en un catálogo no demuestra por sí solo que la reproducción prevista esté autorizada. La reproducción permanece deshabilitada hasta implementar la verificación por elemento.
 
 ## Desarrollo
-- Abre `android/` en Android Studio o CodeAssist y sincroniza Gradle.
+- Abre la carpeta raíz `SolracPlay/` en CodeAssist o Android Studio; el proyecto raíz incluye el módulo Android ubicado en `android/app/`. También puedes abrir directamente `android/` como proyecto independiente.
+- Configuración Gradle: Android Gradle Plugin 8.7.3, Kotlin 2.0.21 y JDK 17. El proyecto requiere Gradle 8.9 o compatible; CodeAssist debe poder descargar/resolver los plugins desde Google Maven y Maven Central.
 - La aplicación Android no necesita configurar una URL de backend.
 - `server/` y `web/` se mantienen como módulos independientes para desarrollo y expansión futura.
 
