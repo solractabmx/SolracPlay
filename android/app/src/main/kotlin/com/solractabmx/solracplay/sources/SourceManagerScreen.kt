@@ -1,5 +1,8 @@
 package com.solractabmx.solracplay.sources
 
+import android.content.Intent
+import android.net.Uri
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -75,6 +78,8 @@ fun SourceManagerScreen(onBack: () -> Unit = {}) {
     var targetMenu by remember { mutableStateOf(false) }
     var rightsMenu by remember { mutableStateOf(false) }
     var checking by remember { mutableStateOf(false) }
+    var recheckingAll by remember { mutableStateOf(false) }
+    var recheckSummary by remember { mutableStateOf<String?>(null) }
     var checkResult by remember { mutableStateOf<StreamCheckResult?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
     val savedSources = remember(selectedTargetId, refresh) {
@@ -88,7 +93,40 @@ fun SourceManagerScreen(onBack: () -> Unit = {}) {
         item {
             TextButton(onClick = onBack) { Text("← Volver a Más opciones") }
             Text("ADMINISTRADOR DE FUENTES", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-            Text("Registra una fuente por película, canal o episodio. La comprobación técnica no sustituye la revisión legal.")
+            Text("Registra fuentes por película, canal o episodio. Las fuentes no verificadas se muestran como enlaces externos y nunca se abren en el reproductor integrado.")
+            Button(
+                onClick = {
+                    recheckingAll = true
+                    recheckSummary = null
+                    scope.launch {
+                        val result = withContext(Dispatchers.IO) {
+                            var healthy = 0
+                            var failed = 0
+                            targets.forEach { target ->
+                                val records = if (target.isEpisode) db.getEpisodeSources(target.id) else db.getSources(target.id)
+                                records.forEach { source ->
+                                    val url = source.streamUrl
+                                    if (url.isNullOrBlank()) {
+                                        failed++
+                                        db.updateSourceHealth(source.id, target.isEpisode, false)
+                                    } else {
+                                        val check = SourceCompatibilityChecker.check(url)
+                                        if (check.success) healthy++ else failed++
+                                        db.updateSourceHealth(source.id, target.isEpisode, check.success)
+                                    }
+                                }
+                            }
+                            healthy to failed
+                        }
+                        recheckSummary = "Revisión terminada: ${result.first} enlaces accesibles · ${result.second} fallidos o sin enlace. Ninguna fuente pendiente fue autorizada automáticamente."
+                        recheckingAll = false
+                        refresh++
+                    }
+                },
+                enabled = !recheckingAll,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(if (recheckingAll) "Revisando todas las fuentes…" else "Comprobar todas las fuentes ahora") }
+            recheckSummary?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         }
         if (targets.isEmpty()) {
             item { Text("Todavía no hay contenido guardado. Agrega títulos desde Descubre o Series.") }
@@ -205,7 +243,16 @@ fun SourceManagerScreen(onBack: () -> Unit = {}) {
                             Text(source.rightsStatus.wireValue, style = MaterialTheme.typography.bodySmall)
                             Text(if (source.playable) "Habilitada para reproducción" else "Bloqueada / pendiente",
                                 color = if (source.playable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
-                            Text(source.streamUrl.orEmpty(), style = MaterialTheme.typography.bodySmall)
+                            Text("Página de origen: ${source.pageUrl}", style = MaterialTheme.typography.bodySmall)
+                            TextButton(onClick = {
+                                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(source.pageUrl))) }
+                            }) { Text("Abrir página de origen ↗") }
+                            source.streamUrl?.takeIf { it.startsWith("https://", true) }?.let { link ->
+                                Text("Enlace directo: $link", style = MaterialTheme.typography.bodySmall)
+                                TextButton(onClick = {
+                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }
+                                }) { Text("Abrir enlace fuera de SolracPlay ↗") }
+                            }
                             TextButton(onClick = {
                                 scope.launch(Dispatchers.IO) {
                                     db.deleteSource(source.id, selectedTarget?.isEpisode == true)
