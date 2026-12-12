@@ -120,9 +120,9 @@ class CatalogDatabase private constructor(context: Context) :
             putNullable("provider_page_url", item.providerPageUrl)
             put("updated_at", item.updatedAt)
         }
-        writableDatabase.insertWithOnConflict(
-            "catalog_items", null, values, SQLiteDatabase.CONFLICT_REPLACE
-        )
+        val db = writableDatabase
+        db.insertWithOnConflict("catalog_items", null, values, SQLiteDatabase.CONFLICT_IGNORE)
+        db.update("catalog_items", values, "id=?", arrayOf(item.id))
     }
 
     fun saveSeason(season: CatalogSeason) {
@@ -134,9 +134,9 @@ class CatalogDatabase private constructor(context: Context) :
             put("synopsis", season.synopsis)
             putNullable("year", season.year)
         }
-        writableDatabase.insertWithOnConflict(
-            "catalog_seasons", null, values, SQLiteDatabase.CONFLICT_REPLACE
-        )
+        val db = writableDatabase
+        db.insertWithOnConflict("catalog_seasons", null, values, SQLiteDatabase.CONFLICT_IGNORE)
+        db.update("catalog_seasons", values, "id=?", arrayOf(season.id))
     }
 
     fun saveEpisode(episode: CatalogEpisode) {
