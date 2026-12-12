@@ -7,7 +7,7 @@ export default function Home() {
   return <main className="shell">
     <header className="top">
       <a className="brand" href="/">SOLRACPLAY</a>
-      <nav className="nav"><a href="/catalog">Catálogo</a><a href="#peliculas">Películas</a><a href="#series">Series</a><a href="#tv">TV en vivo</a></nav>
+      <nav className="nav"><a href="/catalog">Catálogo</a><a href="/sources">Fuentes</a><a href="#peliculas">Películas</a><a href="#series">Series</a><a href="#tv">TV en vivo</a></nav>
     </header>
     <section className="hero">
       <span className="eyebrow">Tu centro de entretenimiento</span>
