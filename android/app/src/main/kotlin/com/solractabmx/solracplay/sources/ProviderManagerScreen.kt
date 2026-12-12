@@ -12,24 +12,45 @@ import androidx.compose.ui.unit.dp
 import com.solractabmx.solracplay.server.ProviderCategory
 import com.solractabmx.solracplay.server.SourceProviderRegistry
 import com.solractabmx.solracplay.server.SourceProviderSettings
+import com.solractabmx.solracplay.server.SourceProviderDiagnostics
+import com.solractabmx.solracplay.server.ProviderDiagnostic
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun ProviderManagerScreen(onBack: () -> Unit = {}) {
     val context = LocalContext.current
     remember(context) { SourceProviderSettings.initialize(context); true }
+    remember(context) { SourceProviderDiagnostics.initialize(context); true }
     var revision by remember { mutableIntStateOf(0) }
     val providers = remember(revision) { SourceProviderRegistry.all() }
+    val diagnostics = remember(revision) { SourceProviderDiagnostics.all() }
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             TextButton(onClick = onBack) { Text("← Volver a Más opciones") }
             Text("CENTRO DE PROVEEDORES", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text("Controla qué catálogos puede consultar SolracPlay y cuántos resultados solicita. Los cambios se guardan en este dispositivo.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("DIAGNÓSTICOS DE CONEXIÓN", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                TextButton(onClick = { revision++ }) { Text("Actualizar") }
+            }
+            Text("Los datos se generan con consultas reales de catálogo. No se realizan pruebas de streams ni se conceden permisos de reproducción.",
+                style = MaterialTheme.typography.bodySmall)
+            if (diagnostics.isEmpty()) {
+                Text("Aún no hay consultas registradas. Busca contenido para comenzar a medir los proveedores.",
+                    style = MaterialTheme.typography.bodySmall)
+            } else {
+                diagnostics.forEach { diagnostic -> DiagnosticSummary(diagnostic) }
+                TextButton(onClick = { SourceProviderDiagnostics.clearAll(); revision++ }) { Text("Borrar historial de diagnósticos") }
+            }
             Text("POLÍTICA DE DERECHOS", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             Text("Activar un proveedor no autoriza sus películas, canales ni streams. Cada elemento sigue bloqueado hasta verificar individualmente sus derechos y su fuente.",
                 style = MaterialTheme.typography.bodySmall)
         }
         items(providers, key = { it.id }) { provider ->
+            val diagnostic = diagnostics.firstOrNull { it.providerId == provider.id }
             var enabled by remember(revision, provider.id) { mutableStateOf(SourceProviderSettings.isEnabled(provider.id)) }
             var limit by remember(revision, provider.id) { mutableIntStateOf(SourceProviderSettings.limit(provider.id)) }
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
@@ -73,3 +94,32 @@ private fun categoryLabel(category: ProviderCategory): String = when (category) 
     ProviderCategory.IPTV_DIRECTORY -> "DIRECTORIO IPTV · NO AUTORIZA SEÑALES"
     ProviderCategory.SERIES_METADATA -> "METADATOS DE SERIES · NO PROVEE VIDEO"
 }
+
+@Composable
+private fun DiagnosticSummary(item: ProviderDiagnostic) {
+    val provider = SourceProviderRegistry.find(item.providerId)
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(provider?.displayName ?: item.providerId, fontWeight = FontWeight.SemiBold)
+            Text(item.statusLabel(), color = when (item.status) {
+                "ONLINE" -> MaterialTheme.colorScheme.primary
+                "ERROR" -> MaterialTheme.colorScheme.error
+                else -> MaterialTheme.colorScheme.onSurfaceVariant
+            }, style = MaterialTheme.typography.labelMedium)
+            Text("${item.durationMs} ms · ${item.resultCount} resultados · ${item.successRate}% de éxito",
+                style = MaterialTheme.typography.bodySmall)
+            Text("Última actividad: ${formatDiagnosticTime(item.checkedAt)}",
+                style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+private fun ProviderDiagnostic.statusLabel(): String = when (status) {
+    "ONLINE" -> "RESPUESTA CORRECTA"
+    "ERROR" -> "ERROR DE CONSULTA"
+    "PAUSED" -> "PROVEEDOR PAUSADO"
+    else -> "SIN ESTADO"
+}
+
+private fun formatDiagnosticTime(timestamp: Long): String =
+    SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date(timestamp))
