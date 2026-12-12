@@ -1,39 +1,39 @@
 # SolracPlay
 
-**SolracPlay es una plataforma gratuita para descubrir y ver películas, series, documentales y televisión en directo**, sin suscripciones, membresías ni pagos para acceder al catálogo.
+**SolracPlay es una plataforma gratuita para descubrir y reproducir películas, series, documentales y televisión**, sin registro de usuario ni suscripciones.
 
-La función principal es la reproducción en línea. La descarga, cuando una licencia la permita y exista una razón válida para ofrecerla, será una opción secundaria y no el centro del producto.
+La prioridad es encontrar contenido disponible legalmente, mostrar su información y ofrecer las fuentes de reproducción. La descarga será secundaria y solo se habilitará cuando los derechos lo permitan.
 
-## Principios del producto
-- Ver contenido gratis, sin crear una suscripción ni pagar una membresía.
-- Priorizar reproducción en streaming en Android y Web.
-- Reunir fuentes abiertas, dominio público, contenido propio y proveedores con autorización expresa.
-- No confundir “encontrado en Internet” o “gratis para ver” con permiso de retransmisión.
-- Mostrar atribución y condiciones de licencia cuando correspondan.
-- No bloquear el catálogo detrás de planes premium ni introducir pagos para reproducir.
-- Mantener descargas como función secundaria, desactivada por defecto y solo cuando los derechos lo permitan.
+## Principios
+- Sin registro, cuenta central ni suscripción.
+- Reproducción dentro de la aplicación Android.
+- Priorizar dominio público, licencias abiertas y proveedores autorizados.
+- Mostrar procedencia, licencia y atribución.
+- No asumir que un enlace público concede derechos de reproducción o retransmisión.
+- La aplicación no aloja ni redistribuye copias de contenido ajeno.
 
 ## Módulos
-- `android/`: aplicación Android Kotlin + Jetpack Compose + Media3.
-- `web/`: interfaz Next.js preparada para Vercel.
-- `server/`: API Kotlin + Ktor.
-- `database/`: esquema SQL inicial.
-- `docs/`: arquitectura, fuentes y contrato API.
+- `android/`: Kotlin, Jetpack Compose y Media3.
+- `android/app/.../server/`: servidor Ktor integrado y descubrimiento de metadatos desde el dispositivo.
+- `server/`: backend Ktor independiente para desarrollo o futuras instalaciones; no es requisito para la aplicación Android local.
+- `web/`: interfaz web experimental.
+- `database/`: esquema inicial para una futura sincronización opcional.
+- `docs/`: arquitectura, API, fuentes y políticas.
 
-## Requisitos
-- JDK 17
-- Android SDK (compileSdk 35)
-- Node.js 20+
-- Gradle 8.10+
-- PostgreSQL (opcional para despliegue; el primer prototipo usa datos de demostración)
+## Arquitectura Android
+La aplicación arranca una instancia Ktor CIO dentro de su propio proceso y expone una API privada en `localhost:8787`. La API no se publica en la red local. El cliente Android consulta esa API interna; el servidor consulta proveedores externos únicamente cuando el usuario busca.
+
+Los vídeos compatibles se reproducen directamente desde la fuente con Media3. Ktor no retransmite el vídeo ni duplica el consumo de ancho de banda.
+
+La información de preferencias, historial, favoritos y caché se almacenará localmente con Room/SQLite en las siguientes etapas. No se necesita Firebase, Supabase, PostgreSQL ni un hosting para las funciones Android principales.
+
+## Fuentes y derechos
+Internet Archive y Wikimedia Commons se consultan inicialmente como catálogos de metadatos. Los resultados se marcan `REVIEW_REQUIRED`: encontrar un archivo o una licencia en un catálogo no demuestra por sí solo que la reproducción prevista esté autorizada. La reproducción permanece deshabilitada hasta implementar la verificación por elemento.
 
 ## Desarrollo
-1. Ejecuta el servidor desde `server/` con `./gradlew run`.
-2. Ejecuta la web desde `web/` con `npm install && npm run dev`.
-3. Abre `android/` en Android Studio o CodeAssist y sincroniza Gradle.
-4. Configura `API_BASE_URL` para que web y Android consulten el servidor correcto.
+- Abre `android/` en Android Studio o CodeAssist y sincroniza Gradle.
+- La aplicación Android no necesita configurar una URL de backend.
+- `server/` y `web/` se mantienen como módulos independientes para desarrollo y expansión futura.
 
-La API incluye datos demostrativos. Antes de publicar, sustituye las entradas de demostración por registros cuya licencia y URL de reproducción hayan sido verificadas.
-
-## Aviso de derechos
-SolracPlay no incluye ni distribuye películas comerciales sin autorización. Solo debe indexar o reproducir archivos de dominio público, contenido propio o contenido cuya licencia o autorización permita expresamente el uso previsto.
+## Estado
+La integración inicial del servidor Ktor local está implementada en el repositorio. **Aún requiere sincronización y compilación en Android/CodeAssist y pruebas en un dispositivo real** antes de considerarse validada.
