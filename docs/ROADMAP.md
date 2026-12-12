@@ -50,6 +50,16 @@
 - Uses six-hour in-process caching, serialized requests, response bounds, timeouts and one retry on HTTP 429.
 - TVmaze metadata never creates playback URLs or changes rights/playable status.
 
+## Milestone 0.7.0 — episode progress and continue watching
+- Catalog SQLite schema v3 adds durable per-episode playback position, duration, completion state and last-watched timestamp.
+- Progress is keyed by stable provider episode ID and references the parent series; it intentionally does not cascade when TVmaze refreshes episode metadata.
+- Catalog SQLite schema v4 adds episode-specific source records with the same HTTPS, license URL, verified-rights and review-time gate as movie sources.
+- Media3 restores saved episode position when the remember-position preference is enabled.
+- Media3 checkpoints progress every 15 seconds during active playback and saves on pause, playback error, end and player disposal.
+- The series detail screen displays per-episode progress, supports marking an episode watched/pending and resetting its progress.
+- Series details show the last watched episode; the home screen adds a Continue Watching shelf for unfinished episodes.
+- Only a source explicitly saved as playable after rights verification can expose an episode player. TVmaze metadata alone never creates a stream.
+
 ## Next implementation
 1. Add candidate validation that compares title and year before recommending a match; keep manual confirmation.
 2. Persist a durable metadata response cache with expiry and explicit refresh.
@@ -61,7 +71,7 @@
 ## Playback milestone
 - Only enable playback for an individually reviewed and compatible source.
 - Prefer direct HTTPS playback through Media3; do not proxy the full video through Ktor.
-- Add audio/subtitle selection, resume position, playback speed, next episode, and error recovery.
+- Resume position for series episodes is implemented in 0.7.0; add audio/subtitle selection, playback speed, next-episode navigation/autoplay, and richer error recovery.
 - Treat external HTML pages as links, not as trusted video streams. Do not execute page scripts or pop-ups inside the player.
 
 ## Experience milestone
