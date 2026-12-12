@@ -39,7 +39,7 @@ Internet Archive, Wikimedia Commons y NASA Image and Video Library se consultan 
 - `server/` y `web/` se mantienen como módulos independientes para desarrollo y expansión futura.
 
 ## Estado de desarrollo
-Versión de trabajo: **0.9.0** (siguiente episodio y reproducción automática configurable).
+Versión de trabajo: **0.10.0** (siguiente episodio y reproducción automática configurable).
 
 Implementado en esta etapa:
 - Servidor Ktor local.
@@ -93,9 +93,15 @@ Inicio incorpora «Continuar viendo» para episodios incompletos. La ficha de se
 TVmaze continúa siendo un proveedor de metadatos, no de vídeo. Los episodios importados no adquieren automáticamente fuentes reproducibles. La función de reproducción aparece únicamente cuando se registra una fuente HTTPS individual que supera las validaciones de derechos.
 
 
-## Continuidad de reproducción (0.9.0)
+## Continuidad de reproducción (0.10.0)
 La ficha de una serie ordena los episodios según la temporada y el número de episodio almacenados por el proveedor. Desde el reproductor se puede avanzar manualmente al siguiente episodio que tenga una fuente HTTPS y derechos verificados. La opción «Reproducir siguiente episodio» de Ajustes controla el avance automático al recibir el evento de finalización de Media3. Si está desactivada, el episodio termina sin cambiar al siguiente; el usuario conserva el botón para avanzar manualmente. El siguiente episodio comienza reproduciéndose al avanzar manualmente o por reproducción automática. No se crean URLs ni se infieren permisos: cada episodio debe tener su propia fuente autorizada.
 
 
-### Administrador de fuentes 0.9.0
+### Administrador de fuentes 0.10.0
 La app incluye una pantalla local para registrar fuentes por película o episodio, documentar licencias y atribución, comprobar HTTPS/MIME y mantener bloqueadas las fuentes que no superen la revisión técnica o de derechos. La comprobación técnica no sustituye una autorización legal.
+
+
+### Supervisión de fuentes 0.10.0
+Las fuentes registradas se revisan mediante una tarea periódica de WorkManager cada 24 horas cuando hay conectividad. También se puede iniciar una revisión manual desde el administrador. El estado técnico ONLINE/OFFLINE se conserva en SQLite. Una revisión técnica fallida deshabilita una fuente que estaba habilitada; una revisión exitosa nunca concede derechos ni promociona fuentes pendientes.
+
+Las fuentes sin derechos verificados permanecen visibles como enlaces externos a la página de origen y/o al stream, pero nunca se abren en el reproductor integrado de SolracPlay.
