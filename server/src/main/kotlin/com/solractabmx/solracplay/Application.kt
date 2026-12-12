@@ -1,7 +1,6 @@
 package com.solractabmx.solracplay
 
 import com.solractabmx.solracplay.sources.SourceRegistry
-
 import io.ktor.server.application.*
 import io.ktor.server.plugins.contentnegotiation.*
 import io.ktor.serialization.kotlinx.json.*
@@ -12,6 +11,18 @@ import io.ktor.server.routing.*
 import io.ktor.http.*
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+
+@Serializable
+data class PlaybackSource(
+    val id: String,
+    val providerName: String,
+    val providerPageUrl: String? = null,
+    val playbackUrl: String? = null,
+    val format: String? = null,
+    val language: String? = null,
+    val rightsStatus: String = "REVIEW_REQUIRED",
+    val playable: Boolean = false
+)
 
 @Serializable
 data class CatalogItem(
@@ -29,7 +40,19 @@ data class CatalogItem(
     val seasonCount: Int? = null,
     val licenseName: String,
     val rightsVerified: Boolean = false,
-    val playbackAvailable: Boolean = false
+    val playbackAvailable: Boolean = false,
+    val synopsis: String = description,
+    val tagline: String? = null,
+    val originalTitle: String? = null,
+    val ageRating: String? = null,
+    val releaseDate: String? = null,
+    val directors: List<String> = emptyList(),
+    val cast: List<String> = emptyList(),
+    val productionCompanies: List<String> = emptyList(),
+    val audioLanguages: List<String> = languages,
+    val subtitleLanguages: List<String> = emptyList(),
+    val sourcePageUrl: String? = null,
+    val sources: List<PlaybackSource> = emptyList()
 )
 
 @Serializable
@@ -54,17 +77,37 @@ data class HealthResponse(val status: String, val service: String, val version: 
 private val catalog = listOf(
     CatalogItem(
         id = "big-buck-bunny", title = "Big Buck Bunny", type = "movie", year = 2008,
-        description = "Cortometraje de animación de Blender Foundation.",
-        genres = listOf("Animación", "Comedia"), countries = listOf("Países Bajos"),
-        languages = listOf("Inglés"), durationMinutes = 10,
-        licenseName = "Pendiente de verificación"
+        description = "Un conejo gigante y tranquilo se cruza con tres roedores que disfrutan molestando a los demás.",
+        synopsis = "Big Buck Bunny es un cortometraje animado que sigue a un conejo gigante de carácter apacible. Cuando tres roedores comienzan a acosar a pequeñas criaturas del bosque, Bunny decide intervenir y darles una lección.",
+        tagline = "Una pequeña historia con un gran conejo.",
+        originalTitle = "Big Buck Bunny",
+        genres = listOf("Animación", "Comedia", "Cortometraje"),
+        countries = listOf("Países Bajos"),
+        languages = listOf("Inglés"),
+        audioLanguages = listOf("Inglés"),
+        durationMinutes = 10,
+        directors = listOf("Sacha Goedegebure"),
+        productionCompanies = listOf("Blender Foundation"),
+        licenseName = "Pendiente de verificación",
+        rightsVerified = false,
+        playbackAvailable = false
     ),
     CatalogItem(
         id = "sintel", title = "Sintel", type = "movie", year = 2010,
-        description = "Cortometraje de animación de Blender Foundation.",
-        genres = listOf("Animación", "Fantasía"), countries = listOf("Países Bajos"),
-        languages = listOf("Inglés"), durationMinutes = 15,
-        licenseName = "Pendiente de verificación"
+        description = "Una joven emprende un viaje para encontrar al pequeño dragón que considera su amigo.",
+        synopsis = "Sintel cuenta la historia de una joven solitaria que encuentra y cuida a un pequeño dragón. Cuando lo pierde, inicia una búsqueda peligrosa que la lleva a enfrentarse con su pasado.",
+        tagline = "Una aventura de amistad y búsqueda.",
+        originalTitle = "Sintel",
+        genres = listOf("Animación", "Fantasía", "Aventura"),
+        countries = listOf("Países Bajos"),
+        languages = listOf("Inglés"),
+        audioLanguages = listOf("Inglés"),
+        durationMinutes = 15,
+        directors = listOf("Colin Levy"),
+        productionCompanies = listOf("Blender Foundation"),
+        licenseName = "Pendiente de verificación",
+        rightsVerified = false,
+        playbackAvailable = false
     )
 )
 
@@ -92,7 +135,7 @@ fun Application.module() {
     routing {
         get("/") { call.respond(mapOf("name" to "SolracPlay API", "status" to "ok")) }
         get("/api/health") {
-            call.respond(HealthResponse("ok", "SolracPlay API", "0.2.0"))
+            call.respond(HealthResponse("ok", "SolracPlay API", "0.3.0"))
         }
         get("/api/catalog") {
             val type = call.request.queryParameters["type"]
@@ -102,7 +145,10 @@ fun Application.module() {
             val country = call.request.queryParameters["country"]
             val result = catalog.filter { item ->
                 (type.isNullOrBlank() || item.type.equals(type, true)) &&
-                (query.isNullOrBlank() || item.title.contains(query, true) || item.description.contains(query, true)) &&
+                (query.isNullOrBlank() || item.title.contains(query, true) ||
+                    item.originalTitle?.contains(query, true) == true ||
+                    item.synopsis.contains(query, true) ||
+                    item.description.contains(query, true)) &&
                 (genre.isNullOrBlank() || item.genres.any { it.equals(genre, true) }) &&
                 (language.isNullOrBlank() || item.languages.any { it.equals(language, true) }) &&
                 (country.isNullOrBlank() || item.countries.any { it.equals(country, true) })
