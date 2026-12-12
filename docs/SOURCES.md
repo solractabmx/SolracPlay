@@ -56,3 +56,19 @@ Wikidata devuelve candidatos separados y puntuados por coincidencia textual. La 
 TVmaze ofrece endpoints públicos para buscar series, consultar la ficha, temporadas, episodios, reparto y equipo. La API pública es gratuita, sin clave, con límites de uso documentados. La licencia de sus datos es CC BY-SA: SolracPlay conserva el proveedor, ID externo, URL de la serie, atribución y licencia en la procedencia local. Los datos derivados deben respetar la condición ShareAlike; no se deben presentar como datos de dominio público o CC0.
 
 La pantalla muestra candidatos y exige seleccionar la serie correcta antes de importar. Se guardan temporadas y episodios con los identificadores externos de TVmaze; los episodios sin número de temporada/episodio explícito se omiten en vez de inventar numeración. TVmaze solo entrega metadatos: no proporciona derechos para retransmitir ni enlaces de reproducción en esta integración.
+
+
+## Administrador local de fuentes (0.9.0)
+La pantalla **Más → Fuentes audiovisuales** permite registrar una fuente para un elemento del catálogo o para un episodio individual. Se conserva el proveedor, la página de origen, el stream directo, la licencia, la URL de licencia, la atribución y el estado de derechos.
+
+La comprobación técnica se limita a una solicitud HTTPS (HEAD; GET con rango mínimo cuando HEAD no está soportado) y a comprobar el código HTTP y el tipo MIME de audio/vídeo/HLS/DASH. No sigue redirecciones y no interpreta páginas HTML como streams. Un resultado técnico correcto **no acredita derechos**.
+
+Para habilitar una fuente se requieren simultáneamente:
+- Página de origen HTTPS.
+- Stream directo HTTPS accesible con MIME audiovisual reconocido.
+- URL HTTPS de licencia o autorización.
+- Nombre de licencia/autorización.
+- Estado elegido manualmente como dominio público verificado, licencia abierta verificada o proveedor autorizado.
+- Marca temporal de la comprobación técnica.
+
+Si cualquiera de estos requisitos falta, la fuente se guarda bloqueada. Los enlaces que redirigen, devuelven errores o no confirman un MIME audiovisual quedan sin habilitar. La pantalla permite eliminar fuentes registradas. La administración y los datos permanecen en SQLite local; no hay cuenta ni backend alojado.
