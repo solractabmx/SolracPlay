@@ -7,13 +7,14 @@ export default function Home() {
   return <main className="shell">
     <header className="top">
       <a className="brand" href="/">SOLRACPLAY</a>
-      <nav className="nav"><a href="#peliculas">Películas</a><a href="#series">Series</a><a href="#tv">TV en vivo</a></nav>
+      <nav className="nav"><a href="/catalog">Catálogo</a><a href="#peliculas">Películas</a><a href="#series">Series</a><a href="#tv">TV en vivo</a></nav>
     </header>
     <section className="hero">
       <span className="eyebrow">Tu centro de entretenimiento</span>
       <h1>Historias para descubrir. Contenido para disfrutar.</h1>
       <p className="muted">Una plataforma para explorar películas, series y televisión gratuita con fuentes verificadas.</p>
-      <span className="pill">Proyecto SolracPlay · Versión 0.1</span>
+      <span className="pill">Proyecto SolracPlay · Versión 0.2</span>
+      <p><a className="pill" href="/catalog">Explorar catálogo →</a></p>
     </section>
     <section className="section">
       <h2>Explora SolracPlay</h2>
