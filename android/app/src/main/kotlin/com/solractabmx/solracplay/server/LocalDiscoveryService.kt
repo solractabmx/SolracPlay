@@ -27,7 +27,8 @@ object LocalDiscoveryService {
             val encoded = URLEncoder.encode("mediatype:movies AND title:($term)", "UTF-8")
             val fields = listOf("identifier", "title", "description", "year", "licenseurl", "creator", "language")
                 .joinToString("&") { "fl[]=" + URLEncoder.encode(it, "UTF-8") }
-            val url = "https://archive.org/advancedsearch.php?q=$encoded&$fields&rows=$limit&page=1&output=json"
+            val providerLimit = minOf(limit, SourceProviderSettings.limit("internet-archive"))
+            val url = "https://archive.org/advancedsearch.php?q=$encoded&$fields&rows=$providerLimit&page=1&output=json"
             val docs = JSONObject(httpGet(url)).optJSONObject("response")?.optJSONArray("docs") ?: JSONArray()
             for (i in 0 until docs.length()) {
                 val item = docs.optJSONObject(i) ?: continue
@@ -60,7 +61,8 @@ object LocalDiscoveryService {
 
         if (SourceProviderSettings.isEnabled("wikimedia-commons")) try {
             val encoded = URLEncoder.encode("filemime:video $term", "UTF-8")
-            val url = "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=$encoded&gsrnamespace=6&gsrlimit=$limit&prop=imageinfo&iiprop=url%7Cextmetadata&iiurlwidth=480&format=json"
+            val providerLimit = minOf(limit, SourceProviderSettings.limit("wikimedia-commons"))
+            val url = "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=$encoded&gsrnamespace=6&gsrlimit=$providerLimit&prop=imageinfo&iiprop=url%7Cextmetadata&iiurlwidth=480&format=json"
             val pages = JSONObject(httpGet(url)).optJSONObject("query")?.optJSONObject("pages")
             if (pages != null) {
                 val keys = pages.keys()
@@ -98,7 +100,8 @@ object LocalDiscoveryService {
 
         if (SourceProviderSettings.isEnabled("nasa-media")) try {
             val encoded = URLEncoder.encode(term, "UTF-8")
-            val url = "https://images-api.nasa.gov/search?q=$encoded&media_type=video&page_size=$limit"
+            val providerLimit = minOf(limit, SourceProviderSettings.limit("nasa-media"))
+            val url = "https://images-api.nasa.gov/search?q=$encoded&media_type=video&page_size=$providerLimit"
             val collection = JSONObject(httpGet(url)).optJSONObject("collection") ?: JSONObject()
             val items = collection.optJSONArray("items") ?: JSONArray()
             for (i in 0 until items.length()) {
