@@ -1,14 +1,25 @@
 CREATE TABLE media_items (
   id TEXT PRIMARY KEY,
   title TEXT NOT NULL,
+  original_title TEXT,
+  tagline TEXT,
   media_type TEXT NOT NULL CHECK (media_type IN ('movie','series','episode','live')),
   description TEXT NOT NULL DEFAULT '',
+  synopsis TEXT NOT NULL DEFAULT '',
   release_year INTEGER,
+  release_date DATE,
+  age_rating TEXT,
   poster_url TEXT,
   backdrop_url TEXT,
+  source_page_url TEXT,
+  directors JSONB NOT NULL DEFAULT '[]'::jsonb,
+  cast_members JSONB NOT NULL DEFAULT '[]'::jsonb,
+  production_companies JSONB NOT NULL DEFAULT '[]'::jsonb,
   genres JSONB NOT NULL DEFAULT '[]'::jsonb,
   countries JSONB NOT NULL DEFAULT '[]'::jsonb,
   languages JSONB NOT NULL DEFAULT '[]'::jsonb,
+  audio_languages JSONB NOT NULL DEFAULT '[]'::jsonb,
+  subtitle_languages JSONB NOT NULL DEFAULT '[]'::jsonb,
   duration_minutes INTEGER,
   season_count INTEGER,
   license_name TEXT NOT NULL,
@@ -19,12 +30,20 @@ CREATE TABLE media_items (
 CREATE TABLE media_sources (
   id BIGSERIAL PRIMARY KEY,
   media_id TEXT NOT NULL REFERENCES media_items(id) ON DELETE CASCADE,
-  source_url TEXT NOT NULL,
+  provider_id TEXT NOT NULL,
+  provider_name TEXT NOT NULL,
+  provider_page_url TEXT,
+  source_url TEXT,
   mime_type TEXT,
   source_type TEXT NOT NULL CHECK (source_type IN ('mp4','hls','dash','other')),
+  rights_status TEXT NOT NULL DEFAULT 'REVIEW_REQUIRED',
+  license_name TEXT,
+  license_url TEXT,
+  attribution TEXT,
   verified_at TIMESTAMPTZ,
   is_active BOOLEAN NOT NULL DEFAULT FALSE,
-  CHECK (source_url LIKE 'https://%')
+  allow_download BOOLEAN NOT NULL DEFAULT FALSE,
+  CHECK (source_url IS NULL OR source_url LIKE 'https://%')
 );
 
 CREATE TABLE seasons (
