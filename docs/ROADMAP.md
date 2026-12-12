@@ -8,13 +8,20 @@
 - Dark, light, and system theme selection.
 - Local history and favorites management from the More screen.
 
-## Next milestone — unified catalog
-1. Define one normalized media model for movies, series, seasons, episodes, documentaries, live channels, and collections.
-2. Add local catalog tables and migrations without requiring an account.
-3. Add provider adapters with independent timeouts, rate limits, cache, and provider-specific parsing.
-4. Improve search ranking, exact-title matching, alternate titles, year filters, country, genre, language, and media type.
-5. Keep source page, attribution, license evidence, and rights review attached to every individual source.
-6. Build dedicated detail views for seasons and episodes; do not infer episode relationships from title similarity alone.
+## Milestone 0.3.1 — catalog foundation added
+- Unified Kotlin models for movies, series, documentaries, episodes, live channels, and collections.
+- Separate SQLite catalog database with normalized item, season, episode, source, and credit tables.
+- Local catalog filtering by title/synopsis, media kind, year, country, genre, and language.
+- Source records retain license, attribution, review status, and an explicit playable flag. The database refuses to mark a source playable unless it has a verified rights status and a stream URL.
+- NASA Image and Video Library video metadata connector added; its results remain review-only.
+
+## Next milestone — catalog integration and enrichment
+1. Connect discovery results to the normalized local catalog and deduplicate by provider ID and canonical title.
+2. Add provider adapters with independent timeouts, rate limits, cache, and provider-specific parsing.
+3. Improve ranking, exact-title matching, alternate titles, and filters from the UI.
+4. Add complete detail views for seasons, episodes, cast, genres, and source evidence.
+5. Add locally generated recommendations from favorites and watch history.
+6. Do not infer episode relationships from title similarity alone.
 
 ## Playback milestone
 - Only enable playback for an individually reviewed and compatible source.
