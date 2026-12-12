@@ -333,6 +333,7 @@ private fun DiscoveryCatalogScreen(
     categoryFilter: String?,
     onSelect: (MediaItem) -> Unit
 ) {
+    val context = LocalContext.current
     var query by remember { mutableStateOf("") }
     var yearFilter by remember { mutableStateOf("") }
     var countryFilter by remember { mutableStateOf("") }
@@ -341,7 +342,7 @@ private fun DiscoveryCatalogScreen(
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    val catalog = remember { CatalogDatabase.get(LocalContext.current) }
+    val catalog = remember { CatalogDatabase.get(context) }
 
     val found = response?.results.orEmpty().filter { media ->
         val typeMatches = categoryFilter == null ||
@@ -370,7 +371,7 @@ private fun DiscoveryCatalogScreen(
         ).map { it.toMediaItem() }
     }
     val recommendations = remember(response, query) {
-        if (heading == "Descubre" && query.isBlank()) CatalogRepository.recommendations(LocalContext.current, 12)
+        if (heading == "Descubre" && query.isBlank()) CatalogRepository.recommendations(context, 12)
             .map { it.toMediaItem() } else emptyList()
     }
     val displayed = if (heading == "Descubre" && query.isBlank() && response == null) {
@@ -494,6 +495,30 @@ private fun DiscoveredMedia.toMediaItem(): MediaItem {
         license = licenseName, licenseUrl = licenseUrl,
         attribution = attribution, rightsStatus = rightsStatus,
         rightsVerified = false, playbackUrl = null
+    )
+}
+
+private fun CatalogItem.toMediaItem(): MediaItem {
+    val category = when (kind) {
+        MediaKind.SERIES -> "Serie"
+        MediaKind.DOCUMENTARY -> "Documental"
+        MediaKind.EPISODE -> "Episodio"
+        MediaKind.LIVE -> "Televisión"
+        MediaKind.COLLECTION -> "Colección"
+        else -> "Película"
+    }
+    return MediaItem(
+        id = id,
+        title = title,
+        category = category,
+        year = year?.toString() ?: "Año no disponible",
+        description = synopsis.ifBlank { "Guardado en el catálogo local." },
+        synopsis = synopsis.ifBlank { "La fuente no proporcionó una sinopsis." },
+        country = country.ifBlank { "No disponible" },
+        providerName = providerId.ifBlank { "Catálogo local" },
+        providerPageUrl = providerPageUrl,
+        rightsStatus = "REVIEW_REQUIRED",
+        rightsVerified = false
     )
 }
 
