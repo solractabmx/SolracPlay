@@ -67,3 +67,7 @@ Pendiente:
 - Reproductor conectado a fuentes verificadas y preferencias de subtítulos/audio.
 
 **La compilación y las pruebas en dispositivo se harán cuando completemos la arquitectura y los módulos principales, como se acordó. Esta versión aún no ha sido compilada ni validada en dispositivo.**
+
+
+## Metadatos enriquecidos (0.5.0)
+La ficha Android puede consultar Wikidata a través del servidor Ktor local. El usuario revisa candidatos y confirma cuál corresponde a la obra antes de guardar título original, año, país, géneros y créditos. La procedencia se conserva en SQLite con entidad externa, URL, licencia CC0 y atribución. Estos datos no habilitan reproducción ni sustituyen la revisión individual de derechos.
