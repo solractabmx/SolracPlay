@@ -23,7 +23,7 @@ object LocalDiscoveryService {
                 .put("warnings", JSONArray().put("Escribe al menos dos caracteres.")).toString()
         }
 
-        if (SourceProviderRegistry.isEnabled("internet-archive")) try {
+        if (SourceProviderSettings.isEnabled("internet-archive")) try {
             val encoded = URLEncoder.encode("mediatype:movies AND title:($term)", "UTF-8")
             val fields = listOf("identifier", "title", "description", "year", "licenseurl", "creator", "language")
                 .joinToString("&") { "fl[]=" + URLEncoder.encode(it, "UTF-8") }
@@ -58,7 +58,7 @@ object LocalDiscoveryService {
             warnings.put("Internet Archive: " + (error.message ?: "No se pudo consultar la fuente."))
         }
 
-        if (SourceProviderRegistry.isEnabled("wikimedia-commons")) try {
+        if (SourceProviderSettings.isEnabled("wikimedia-commons")) try {
             val encoded = URLEncoder.encode("filemime:video $term", "UTF-8")
             val url = "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=$encoded&gsrnamespace=6&gsrlimit=$limit&prop=imageinfo&iiprop=url%7Cextmetadata&iiurlwidth=480&format=json"
             val pages = JSONObject(httpGet(url)).optJSONObject("query")?.optJSONObject("pages")
@@ -96,7 +96,7 @@ object LocalDiscoveryService {
             warnings.put("Wikimedia Commons: " + (error.message ?: "No se pudo consultar la fuente."))
         }
 
-        if (SourceProviderRegistry.isEnabled("nasa-media")) try {
+        if (SourceProviderSettings.isEnabled("nasa-media")) try {
             val encoded = URLEncoder.encode(term, "UTF-8")
             val url = "https://images-api.nasa.gov/search?q=$encoded&media_type=video&page_size=$limit"
             val collection = JSONObject(httpGet(url)).optJSONObject("collection") ?: JSONObject()
@@ -135,7 +135,7 @@ object LocalDiscoveryService {
             warnings.put("NASA Media Library: " + (error.message ?: "No se pudo consultar la fuente."))
         }
 
-        if (SourceProviderRegistry.isEnabled("iptv-org-directory")) {
+        if (SourceProviderSettings.isEnabled("iptv-org-directory")) {
             try {
                 val playlist = httpGet(SourceProviderRegistry.find("iptv-org-directory")!!.apiOrCatalogUrl)
                 var currentHeader: String? = null
@@ -173,7 +173,7 @@ object LocalDiscoveryService {
                     result.put("externalListingOnly", true)
                     results.put(result)
                     count++
-                    if (count >= SourceProviderRegistry.limit("iptv-org-directory", limit)) break
+                    if (count >= minOf(SourceProviderSettings.limit("iptv-org-directory"), limit)) break
                 }
                 searched.put("iptv-org-directory")
             } catch (error: Exception) {
@@ -200,7 +200,7 @@ object LocalDiscoveryService {
             readTimeout = 15_000
             instanceFollowRedirects = true
             setRequestProperty("User-Agent", "SolracPlay-Android/0.2 (metadata discovery)")
-            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Accept", "application/json, text/plain, */*")
         }
         try {
             val status = connection.responseCode
