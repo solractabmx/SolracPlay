@@ -30,7 +30,7 @@ La pantalla de detalle permite buscar candidatos de Wikidata, revisar sus datos 
 
 
 ## Series y episodios (TVmaze)
-- `GET /api/series/search?q=The%20Office&limit=6` — devuelve candidatos de series con ID TVmaze, nombre, sinopsis, estreno, estado, idioma, país, géneros, imagen y URL oficial.
+- `GET /api/series/search?q=The%20Office&limit=6` — devuelve candidatos de series con ID TVmaze, nombre, sinopsis, estreno, estado, idioma, país, géneros, imagen y URL oficial. El buscador de la pestaña Series usa este endpoint.
 - `GET /api/series/details?id=1` — devuelve ficha, temporadas, episodios, reparto y equipo de producción de una serie elegida.
 - Los resultados se consultan en TVmaze y se presentan para selección manual; la aplicación no toma automáticamente una coincidencia ambigua.
 - La importación Android guarda IDs TVmaze estables en las relaciones de temporada y episodio, junto con los enlaces de cada episodio.
