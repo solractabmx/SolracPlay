@@ -17,7 +17,7 @@ Base URL Android: `http://localhost:8787` (solo loopback; no se expone a la red 
 - La API incluye la entidad de origen, atribución y licencia CC0 1.0.
 - La caché del proceso tiene una duración de 12 horas. Es memoria local temporal: se vacía cuando Android termina el proceso.
 - Se limita la consulta a 8 candidatos, se serializan las peticiones a Wikidata y se aplican límites de tamaño y tiempo de espera.
-- El endpoint no modifica el catálogo ni los registros de fuentes; la integración en fichas debe confirmar primero que el candidato es la obra correcta.
+- La ficha Android presenta candidatos y requiere confirmación manual antes de aplicar los metadatos.
 
 ## Derechos y reproducción
 Los metadatos no son evidencia de derechos. Una coincidencia en Wikidata no añade streams, no modifica licencias de contenido y no marca fuentes como reproducibles. Todo resultado externo sigue sujeto a revisión individual.
