@@ -3,6 +3,7 @@ package com.solractabmx.solracplay.discovery
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import org.json.JSONArray
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -32,6 +33,70 @@ data class DiscoveryResult(
 )
 
 object DiscoveryRepository {
+    suspend fun searchSeries(baseUrl: String, query: String): DiscoveryResult = withContext(Dispatchers.IO) {
+        val normalizedBase = baseUrl.trim().trimEnd('/')
+        val localApi = URL(normalizedBase)
+        require(
+            localApi.protocol.equals("http", true) &&
+                localApi.host.equals("localhost", true) &&
+                (localApi.port == 8787 || localApi.port == -1)
+        ) { "SolracPlay solo acepta su API Ktor local en este modo." }
+        require(query.trim().length >= 2) { "Escribe al menos dos caracteres." }
+
+        val encoded = URLEncoder.encode(query.trim(), Charsets.UTF_8.name())
+        val connection = (URL("$normalizedBase/api/series/search?q=$encoded&limit=8")
+            .openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 12_000
+            readTimeout = 35_000
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("User-Agent", "SolracPlay-Android/0.6")
+        }
+        try {
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            if (status !in 200..299) error("La búsqueda de series respondió HTTP $status.")
+            val json = JSONObject(body)
+            val array = json.optJSONArray("results") ?: JSONArray()
+            val items = buildList {
+                for (index in 0 until array.length()) {
+                    val item = array.optJSONObject(index) ?: continue
+                    val externalId = item.optInt("id", -1)
+                    if (externalId <= 0) continue
+                    val page = item.optString("url").takeIf { it.startsWith("https://") }
+                        ?: "https://www.tvmaze.com/shows/$externalId"
+                    add(
+                        DiscoveredMedia(
+                            id = "tvmaze:show:$externalId",
+                            providerName = "TVmaze",
+                            title = item.optString("name").ifBlank { "Serie sin título" },
+                            mediaType = "series",
+                            synopsis = item.optString("summary"),
+                            year = item.optString("premiered").take(4),
+                            language = item.optString("language"),
+                            country = item.optString("country"),
+                            posterUrl = item.optString("imageUrl").takeIf { it.startsWith("https://") },
+                            sourcePageUrl = page,
+                            licenseName = "CC BY-SA 4.0",
+                            licenseUrl = "https://creativecommons.org/licenses/by-sa/4.0/",
+                            attribution = "Datos de TVmaze. Usados bajo CC BY-SA 4.0.",
+                            rightsStatus = "REVIEW_REQUIRED",
+                            playable = false
+                        )
+                    )
+                }
+            }
+            DiscoveryResult(
+                results = items,
+                providersSearched = listOf("tvmaze"),
+                warnings = json.optStringArray("warnings")
+            )
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     suspend fun search(baseUrl: String, query: String): DiscoveryResult = withContext(Dispatchers.IO) {
         val normalizedBase = baseUrl.trim().trimEnd('/')
         val localApi = URL(normalizedBase)
