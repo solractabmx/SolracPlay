@@ -200,9 +200,23 @@ object TvmazeSeriesProvider {
                     continue
                 }
                 val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-                val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-                if (status !in 200..299) error("TVmaze respondió HTTP $status.")
-                if (body.length > MAX_BODY_CHARS) error("Respuesta de TVmaze demasiado grande.")
+                if (status !in 200..299) {
+                    val errorBody = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText().take(1_000) }.orEmpty()
+                    error("TVmaze respondió HTTP $status. ${errorBody.take(300)}")
+                }
+                val body = stream?.bufferedReader(Charsets.UTF_8)?.use { reader ->
+                    val output = StringBuilder()
+                    val buffer = CharArray(8_192)
+                    var total = 0
+                    while (true) {
+                        val count = reader.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        if (total > MAX_BODY_CHARS) error("Respuesta de TVmaze demasiado grande.")
+                        output.append(buffer, 0, count)
+                    }
+                    output.toString()
+                }.orEmpty()
                 return body
             } finally {
                 connection.disconnect()
