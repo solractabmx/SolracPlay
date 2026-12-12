@@ -72,3 +72,14 @@ Para habilitar una fuente se requieren simultáneamente:
 - Marca temporal de la comprobación técnica.
 
 Si cualquiera de estos requisitos falta, la fuente se guarda bloqueada. Los enlaces que redirigen, devuelven errores o no confirman un MIME audiovisual quedan sin habilitar. La pantalla permite eliminar fuentes registradas. La administración y los datos permanecen en SQLite local; no hay cuenta ni backend alojado.
+
+
+## Supervisión de fuentes y enlaces no verificados (0.10.0)
+- WorkManager programa una revisión de conectividad cada 24 horas, con requisito de red conectada.
+- El administrador también permite ejecutar una revisión manual de todas las fuentes conocidas.
+- Las comprobaciones verifican HTTPS, respuesta HTTP y MIME audiovisual; no siguen redirecciones.
+- SQLite schema v5 conserva transport_status (UNKNOWN, ONLINE, OFFLINE) para fuentes de catálogo y de episodios.
+- Si una fuente que estaba habilitada falla la revisión técnica, se deshabilita para reproducción.
+- Una comprobación correcta nunca promueve una fuente pendiente: el estado de derechos y la habilitación previa se mantienen como requisito independiente.
+- Cualquier fuente que no tenga estado de derechos verificado se muestra solo como enlace externo a su página de origen y, si existe, al enlace directo. No se carga dentro de Media3 ni en un WebView.
+- Abrir un enlace externo queda a decisión del usuario y usa el manejador de enlaces del sistema; SolracPlay no reproduce esa fuente dentro de su reproductor.
