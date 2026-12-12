@@ -39,7 +39,7 @@ Internet Archive, Wikimedia Commons y NASA Image and Video Library se consultan 
 - `server/` y `web/` se mantienen como módulos independientes para desarrollo y expansión futura.
 
 ## Estado de desarrollo
-Versión de trabajo: **0.14.0** (panel de control de proveedores y preferencias locales).
+Versión de trabajo: **0.15.0** (selección inteligente y deduplicación de fuentes).
 
 Implementado en esta etapa:
 - Servidor Ktor local.
@@ -121,3 +121,12 @@ Desde Más opciones se pueden activar o pausar los catálogos de descubrimiento,
 
 ### Diagnóstico de proveedores (0.14.0)
 El Centro de proveedores registra las consultas reales de catálogo: estado, latencia, resultados, última actividad, tasa histórica de éxito y último error. El historial se guarda en el dispositivo y se puede borrar. Estos diagnósticos no comprueban ni autorizan streams; solo miden la respuesta de los catálogos de metadatos. La API local expone el resumen en `/api/discovery/diagnostics`.
+
+
+## Motor inteligente de fuentes (0.15.0)
+- Combina relevancia textual con un peso técnico conservador basado en diagnósticos reales de proveedores.
+- Solo utiliza historial técnico cuando existen al menos tres consultas registradas; proveedores nuevos o sin muestra suficiente conservan prioridad neutral.
+- Deduplica coincidencias entre proveedores por título normalizado, año y tipo; si falta el año, conserva IDs separados para evitar mezclar remakes.
+- Cada candidato incluye una explicación breve del orden asignado.
+- La puntuación técnica nunca acredita derechos ni compatibilidad de reproducción; todos los candidatos continúan como `REVIEW_REQUIRED` y `playable=false`.
+- Versión Android: `versionCode 9`, `versionName 0.15.0`.
