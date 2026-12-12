@@ -39,7 +39,7 @@ Internet Archive, Wikimedia Commons y NASA Image and Video Library se consultan 
 - `server/` y `web/` se mantienen como módulos independientes para desarrollo y expansión futura.
 
 ## Estado de desarrollo
-Versión de trabajo: **0.13.0** (panel de control de proveedores y preferencias locales).
+Versión de trabajo: **0.14.0** (panel de control de proveedores y preferencias locales).
 
 Implementado en esta etapa:
 - Servidor Ktor local.
@@ -117,3 +117,7 @@ SolracPlay centraliza sus conectores de descubrimiento en `SourceProviderRegistr
 
 ### Centro de proveedores (0.13.0)
 Desde Más opciones se pueden activar o pausar los catálogos de descubrimiento, ajustar sus límites y restablecer la configuración. Las preferencias viven en el dispositivo. Estos controles no conceden derechos de reproducción: los elementos encontrados siguen sujetos a revisión individual.
+
+
+### Diagnóstico de proveedores (0.14.0)
+El Centro de proveedores registra las consultas reales de catálogo: estado, latencia, resultados, última actividad, tasa histórica de éxito y último error. El historial se guarda en el dispositivo y se puede borrar. Estos diagnósticos no comprueban ni autorizan streams; solo miden la respuesta de los catálogos de metadatos. La API local expone el resumen en `/api/discovery/diagnostics`.
