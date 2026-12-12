@@ -23,7 +23,7 @@ object LocalDiscoveryService {
                 .put("warnings", JSONArray().put("Escribe al menos dos caracteres.")).toString()
         }
 
-        try {
+        if (SourceProviderRegistry.isEnabled("internet-archive")) try {
             val encoded = URLEncoder.encode("mediatype:movies AND title:($term)", "UTF-8")
             val fields = listOf("identifier", "title", "description", "year", "licenseurl", "creator", "language")
                 .joinToString("&") { "fl[]=" + URLEncoder.encode(it, "UTF-8") }
@@ -58,7 +58,7 @@ object LocalDiscoveryService {
             warnings.put("Internet Archive: " + (error.message ?: "No se pudo consultar la fuente."))
         }
 
-        try {
+        if (SourceProviderRegistry.isEnabled("wikimedia-commons")) try {
             val encoded = URLEncoder.encode("filemime:video $term", "UTF-8")
             val url = "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=$encoded&gsrnamespace=6&gsrlimit=$limit&prop=imageinfo&iiprop=url%7Cextmetadata&iiurlwidth=480&format=json"
             val pages = JSONObject(httpGet(url)).optJSONObject("query")?.optJSONObject("pages")
@@ -96,7 +96,7 @@ object LocalDiscoveryService {
             warnings.put("Wikimedia Commons: " + (error.message ?: "No se pudo consultar la fuente."))
         }
 
-        try {
+        if (SourceProviderRegistry.isEnabled("nasa-media")) try {
             val encoded = URLEncoder.encode(term, "UTF-8")
             val url = "https://images-api.nasa.gov/search?q=$encoded&media_type=video&page_size=$limit"
             val collection = JSONObject(httpGet(url)).optJSONObject("collection") ?: JSONObject()
@@ -135,8 +135,62 @@ object LocalDiscoveryService {
             warnings.put("NASA Media Library: " + (error.message ?: "No se pudo consultar la fuente."))
         }
 
+        if (SourceProviderRegistry.isEnabled("iptv-org-directory")) {
+            try {
+                val playlist = httpGet(SourceProviderRegistry.find("iptv-org-directory")!!.apiOrCatalogUrl)
+                var currentHeader: String? = null
+                var count = 0
+                for (line in playlist.lineSequence()) {
+                    val value = line.trim()
+                    if (value.startsWith("#EXTINF", true)) {
+                        currentHeader = value
+                        continue
+                    }
+                    if (value.isBlank() || value.startsWith("#") || currentHeader == null) continue
+                    val header = currentHeader
+                    currentHeader = null
+                    val title = header.substringAfterLast(",").trim().ifBlank { "Canal sin nombre" }
+                    if (!title.contains(term, ignoreCase = true)) continue
+                    val channelId = Regex("tvg-id=\\"([^\\"]+)\\"").find(header)?.groupValues?.get(1)
+                        ?: title.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
+                    val logo = Regex("tvg-logo=\\"([^\\"]+)\\"").find(header)?.groupValues?.get(1)
+                    val group = Regex("group-title=\\"([^\\"]+)\\"").find(header)?.groupValues?.get(1)
+                    val result = JSONObject()
+                        .put("id", "iptv:$channelId")
+                        .put("providerName", "IPTV-org (directorio comunitario)")
+                        .put("title", title)
+                        .put("mediaType", "live")
+                        .put("synopsis", "Canal listado en un directorio comunitario. La emisora y los derechos de retransmisión requieren verificación individual.")
+                        .put("country", "México (lista consultada)")
+                        .put("sourcePageUrl", "https://github.com/iptv-org/iptv")
+                        .put("licenseName", "El directorio no concede derechos sobre la señal")
+                        .put("licenseUrl", "https://github.com/iptv-org/iptv/blob/master/LICENSE")
+                        .put("attribution", group ?: "IPTV-org")
+                        .put("rightsStatus", "REVIEW_REQUIRED")
+                        .put("playable", false)
+                    safeHttps(logo)?.let { result.put("posterUrl", it) }
+                    // The candidate stream is deliberately not exposed to Media3.
+                    result.put("externalListingOnly", true)
+                    results.put(result)
+                    count++
+                    if (count >= SourceProviderRegistry.limit("iptv-org-directory", limit)) break
+                }
+                searched.put("iptv-org-directory")
+            } catch (error: Exception) {
+                warnings.put("IPTV-org: " + (error.message ?: "No se pudo consultar el directorio."))
+            }
+        }
+
         JSONObject().put("query", term).put("results", results)
             .put("providersSearched", searched).put("warnings", warnings).toString()
+    }
+
+    private fun safeHttps(value: String?): String? = value?.trim()?.takeIf {
+        runCatching {
+            URL(it).let { url ->
+                url.protocol.equals("https", true) && url.host.isNotBlank() && url.userInfo == null
+            }
+        }.getOrDefault(false)
     }
 
     private fun httpGet(address: String): String {
