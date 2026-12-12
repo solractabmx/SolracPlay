@@ -46,3 +46,7 @@ El seguimiento de episodios es local a SQLite y no agrega endpoints HTTP:
 - `catalog_episode_sources` guarda fuentes específicas de episodio. Solo se marca `playable=1` cuando la fuente aporta página HTTPS, licencia HTTPS, stream HTTPS, estado de derechos verificado y fecha de revisión.
 - Media3 guarda checkpoints cada 15 segundos mientras reproduce y al pausar, terminar, fallar o cerrar el reproductor. La restauración depende de la preferencia local de recordar posición.
 - La pantalla Inicio lee el progreso local para construir la estantería «Continuar viendo». La ficha de serie muestra el último episodio visto y permite actualizar manualmente el estado.
+
+
+## Continuidad de episodios (0.8.0)
+No se agregan endpoints HTTP: la cola de episodios se construye desde las temporadas y episodios ya guardados en SQLite. La navegación respeta los números explícitos del proveedor y busca el siguiente episodio con una fuente individual marcada como reproducible después de validar HTTPS, URL de licencia, estado de derechos y fecha de revisión. Media3 notifica la finalización del episodio; la preferencia local `auto_play_next` decide si se avanza automáticamente. Si está desactivada, el usuario puede avanzar manualmente desde el botón «Siguiente episodio». El siguiente elemento se reproduce al seleccionarlo, tanto manualmente como por autoplay.
