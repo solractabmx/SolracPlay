@@ -40,6 +40,8 @@ import com.solractabmx.solracplay.discovery.DiscoveryRepository
 import com.solractabmx.solracplay.discovery.DiscoveryResult
 import com.solractabmx.solracplay.playback.Media3Player
 import com.solractabmx.solracplay.server.LocalServerManager
+import com.solractabmx.solracplay.server.SourceProviderSettings
+import com.solractabmx.solracplay.sources.ProviderManagerScreen
 import com.solractabmx.solracplay.metadata.MetadataCandidate
 import com.solractabmx.solracplay.metadata.MetadataRepository
 import com.solractabmx.solracplay.series.SeriesRepository
@@ -87,6 +89,7 @@ private val demoItems = listOf(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        SourceProviderSettings.initialize(this)
         LocalServerManager.start()
         SourceHealthScheduler.schedule(this)
         setContent { SolracPlayApp() }
@@ -180,6 +183,11 @@ private fun MoreScreen(
     var history by remember { mutableStateOf(db.getHistory(100)) }
     var favorites by remember { mutableStateOf(db.getFavorites()) }
     var showSourceManager by remember { mutableStateOf(false) }
+    var showProviderManager by remember { mutableStateOf(false) }
+    if (showProviderManager) {
+        ProviderManagerScreen(onBack = { showProviderManager = false })
+        return
+    }
     if (showSourceManager) {
         SourceManagerScreen(onBack = { showSourceManager = false })
         return
@@ -229,6 +237,14 @@ private fun MoreScreen(
                 Text("Administra enlaces por película y episodio, revisa licencias y comprueba compatibilidad técnica.")
                 Button(onClick = { showSourceManager = true }, modifier = Modifier.fillMaxWidth()) {
                     Text("Abrir administrador de fuentes")
+                }
+            }
+        }
+        item {
+            SettingsSection("CATÁLOGOS Y PROVEEDORES") {
+                Text("Activa o pausa conectores de búsqueda, ajusta sus límites y revisa sus atribuciones.")
+                Button(onClick = { showProviderManager = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Administrar proveedores")
                 }
             }
         }
@@ -302,7 +318,7 @@ private fun MoreScreen(
             }
         }
         item {
-            Text("SolracPlay · 0.10.0", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+            Text("SolracPlay · 0.13.0", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                 fontSize = 11.sp, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp))
         }
     }
