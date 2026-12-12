@@ -39,7 +39,7 @@ Internet Archive, Wikimedia Commons y NASA Image and Video Library se consultan 
 - `server/` y `web/` se mantienen como módulos independientes para desarrollo y expansión futura.
 
 ## Estado de desarrollo
-Versión de trabajo: **0.10.0** (siguiente episodio y reproducción automática configurable).
+Versión de trabajo: **0.13.0** (panel de control de proveedores y preferencias locales).
 
 Implementado en esta etapa:
 - Servidor Ktor local.
@@ -113,3 +113,7 @@ Los resultados se ordenan por relevancia textual, se eliminan IDs duplicados y e
 
 ### Registro de proveedores (0.12.0)
 SolracPlay centraliza sus conectores de descubrimiento en `SourceProviderRegistry`. Cada proveedor declara categoría, endpoint, atribución, límite y política de revisión. El endpoint local `/api/discovery/providers` expone el inventario. Se añade descubrimiento de canales IPTV-org de México, pero sus URLs de stream no se entregan al reproductor. La búsqueda sigue siendo de metadatos: ningún proveedor habilita reproducción automáticamente.
+
+
+### Centro de proveedores (0.13.0)
+Desde Más opciones se pueden activar o pausar los catálogos de descubrimiento, ajustar sus límites y restablecer la configuración. Las preferencias viven en el dispositivo. Estos controles no conceden derechos de reproducción: los elementos encontrados siguen sujetos a revisión individual.
