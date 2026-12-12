@@ -764,8 +764,8 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
                                                         )
                                                     }
                                                     var savedEpisodes = 0
-                                                    details.episodes.forEach { episode ->
-                                                        val seasonId = seasonIds[episode.seasonNumber] ?: return@forEach
+                                                    details.episodes.forEach episodeLoop@ { episode ->
+                                                        val seasonId = seasonIds[episode.seasonNumber] ?: return@episodeLoop
                                                         catalog.saveEpisode(
                                                             CatalogEpisode(
                                                                 id = "tvmaze:episode:${episode.id}",
@@ -1025,9 +1025,28 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
                                     Modifier.fillMaxWidth().padding(vertical = 5.dp),
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
+                                val episodeFacts = listOfNotNull(
+                                    episode.releaseDate.takeIf { !it.isNullOrBlank() },
+                                    episode.durationMinutes?.let { "$it min" }
+                                ).joinToString(" · ")
+                                if (episodeFacts.isNotBlank()) {
+                                    Text(episodeFacts, fontSize = 11.sp, color = Color.LightGray)
+                                }
                                 if (episode.synopsis.isNotBlank()) {
                                     Text(episode.synopsis, fontSize = 12.sp,
                                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
+                                }
+                                episode.providerPageUrl?.takeIf { it.startsWith("https://") }?.let { episodeUrl ->
+                                    Text(
+                                        "Ver ficha del episodio ↗",
+                                        color = Accent,
+                                        fontSize = 11.sp,
+                                        modifier = Modifier.clickable {
+                                            runCatching {
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(episodeUrl)))
+                                            }
+                                        }
+                                    )
                                 }
                             }
                         }
