@@ -38,6 +38,18 @@
 - The detail screen refreshes saved credits and provenance after applying a candidate.
 - Metadata results do not create playback URLs or change source rights/playable state.
 
+## Milestone 0.6.0 — real series catalog
+- Added TVmaze as a dedicated series metadata provider through the embedded Ktor API.
+- New `GET /api/series/search` endpoint returns multiple show candidates for manual selection.
+- New `GET /api/series/details` endpoint retrieves show information, seasons, episodes, cast and crew from explicit TVmaze endpoints.
+- Android detail screen offers “Buscar serie en TVmaze” and lets the user select the correct match before importing.
+- Saves explicit TVmaze season and episode IDs as stable local IDs; episodes without explicit season/episode numbering are skipped.
+- Imports season names, dates, episode names, summaries, runtime, air date, episode page URL, cast and crew.
+- Updates the local series metadata and stores TVmaze provenance, source URL, CC BY-SA 4.0 license and attribution.
+- Series, seasons, episodes, credits and provenance are saved in a single SQLite transaction; refreshing a TVmaze import replaces only TVmaze-owned rows.
+- Uses six-hour in-process caching, serialized requests, response bounds, timeouts and one retry on HTTP 429.
+- TVmaze metadata never creates playback URLs or changes rights/playable status.
+
 ## Next implementation
 1. Add candidate validation that compares title and year before recommending a match; keep manual confirmation.
 2. Persist a durable metadata response cache with expiry and explicit refresh.
