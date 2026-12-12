@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.solractabmx.solracplay.data.LocalLibraryDatabase
 import com.solractabmx.solracplay.catalog.CatalogDatabase
+import com.solractabmx.solracplay.catalog.CatalogCredit
 import com.solractabmx.solracplay.catalog.CatalogFilter
 import com.solractabmx.solracplay.catalog.CatalogItem
 import com.solractabmx.solracplay.catalog.CatalogRepository
@@ -35,6 +36,8 @@ import com.solractabmx.solracplay.discovery.DiscoveryRepository
 import com.solractabmx.solracplay.discovery.DiscoveryResult
 import com.solractabmx.solracplay.playback.Media3Player
 import com.solractabmx.solracplay.server.LocalServerManager
+import com.solractabmx.solracplay.metadata.MetadataCandidate
+import com.solractabmx.solracplay.metadata.MetadataRepository
 import kotlinx.coroutines.launch
 
 private val Ink = Color(0xFF090D18)
@@ -583,6 +586,11 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
     val seasons = remember(media.id) { catalogEntry?.let { catalog.getSeasons(it.id) }.orEmpty() }
     val credits = remember(media.id) { catalog.getCredits(media.id) }
     val sources = remember(media.id) { catalog.getSources(media.id) }
+    val scope = rememberCoroutineScope()
+    var metadataCandidates by remember(media.id) { mutableStateOf<List<MetadataCandidate>>(emptyList()) }
+    var selectedMetadata by remember(media.id) { mutableStateOf<MetadataCandidate?>(null) }
+    var metadataLoading by remember(media.id) { mutableStateOf(false) }
+    var metadataError by remember(media.id) { mutableStateOf<String?>(null) }
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -616,6 +624,126 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
             item {
                 Text("GÉNEROS", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 Text(media.genres.joinToString(" · "))
+            }
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("ENRIQUECER FICHA", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text(
+                    "Busca datos complementarios en Wikidata. Revisa la coincidencia antes de guardarla.",
+                    color = Color.LightGray,
+                    fontSize = 12.sp
+                )
+                Button(
+                    enabled = !metadataLoading,
+                    onClick = {
+                        metadataLoading = true
+                        metadataError = null
+                        scope.launch {
+                            try {
+                                metadataCandidates = MetadataRepository.search(
+                                    LocalServerManager.BASE_URL,
+                                    media.title
+                                ).candidates
+                                if (metadataCandidates.isEmpty()) {
+                                    metadataError = "No se encontraron coincidencias con datos útiles."
+                                }
+                            } catch (error: Exception) {
+                                metadataError = error.message ?: "No se pudieron consultar los metadatos."
+                            } finally {
+                                metadataLoading = false
+                            }
+                        }
+                    }
+                ) {
+                    Text(if (metadataLoading) "Buscando metadatos…" else "Buscar metadatos")
+                }
+                metadataError?.let { Text(it, color = Color(0xFFFBBF24), fontSize = 12.sp) }
+                metadataCandidates.forEach { candidate ->
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(candidate.label, fontWeight = FontWeight.Bold)
+                            if (candidate.description.isNotBlank()) {
+                                Text(candidate.description, color = Color.LightGray, fontSize = 12.sp)
+                            }
+                            MetadataRow("Coincidencia", "${candidate.matchScore}/100 · ${candidate.entityId}")
+                            if (candidate.originalTitle.isNotBlank()) MetadataRow("Título original", candidate.originalTitle)
+                            if (candidate.releaseDate.isNotBlank()) MetadataRow("Fecha", candidate.releaseDate)
+                            if (candidate.genres.isNotEmpty()) MetadataRow("Géneros", candidate.genres.joinToString(" · "))
+                            if (candidate.countries.isNotEmpty()) MetadataRow("Países", candidate.countries.joinToString(" · "))
+                            if (candidate.directors.isNotEmpty()) MetadataRow("Dirección", candidate.directors.joinToString(" · "))
+                            if (candidate.cast.isNotEmpty()) MetadataRow("Reparto", candidate.cast.take(8).joinToString(" · "))
+                            OutlinedButton(onClick = {
+                                val base = catalogEntry ?: CatalogItem(
+                                    id = media.id,
+                                    title = media.title,
+                                    kind = when (media.category.lowercase()) {
+                                        "serie", "series" -> MediaKind.SERIES
+                                        "documental", "documentary" -> MediaKind.DOCUMENTARY
+                                        else -> MediaKind.MOVIE
+                                    },
+                                    synopsis = media.synopsis,
+                                    year = media.year.toIntOrNull(),
+                                    country = media.country,
+                                    genres = media.genres,
+                                    posterUrl = media.posterUrl,
+                                    providerId = media.providerName,
+                                    providerPageUrl = media.providerPageUrl
+                                )
+                                catalog.saveItem(
+                                    base.copy(
+                                        originalTitle = candidate.originalTitle.ifBlank { base.originalTitle },
+                                        year = candidate.releaseDate.take(4).toIntOrNull() ?: base.year,
+                                        country = candidate.countries.firstOrNull().orEmpty().ifBlank { base.country },
+                                        genres = candidate.genres.ifEmpty { base.genres }
+                                    )
+                                )
+                                candidate.cast.forEachIndexed { index, name ->
+                                    catalog.saveCredit(
+                                        CatalogCredit(
+                                            id = "${media.id}:wikidata:cast:$index",
+                                            mediaId = media.id,
+                                            name = name,
+                                            role = "Reparto",
+                                            sortOrder = index
+                                        )
+                                    )
+                                }
+                                candidate.directors.forEachIndexed { index, name ->
+                                    catalog.saveCredit(
+                                        CatalogCredit(
+                                            id = "${media.id}:wikidata:director:$index",
+                                            mediaId = media.id,
+                                            name = name,
+                                            role = "Dirección",
+                                            sortOrder = index
+                                        )
+                                    )
+                                }
+                                selectedMetadata = candidate
+                                metadataCandidates = emptyList()
+                                metadataError = null
+                            }) {
+                                Text("Usar estos metadatos")
+                            }
+                        }
+                    }
+                }
+                selectedMetadata?.let { selected ->
+                    Text(
+                        "Metadatos guardados desde Wikidata · ${selected.entityId}",
+                        color = Color(0xFF4ADE80),
+                        fontSize = 12.sp
+                    )
+                    Text(
+                        "Los datos descriptivos no modifican los permisos ni habilitan la reproducción.",
+                        color = Color.LightGray,
+                        fontSize = 11.sp
+                    )
+                }
             }
         }
         if (credits.isNotEmpty()) {
