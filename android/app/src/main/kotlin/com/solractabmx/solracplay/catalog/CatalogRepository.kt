@@ -6,6 +6,13 @@ import com.solractabmx.solracplay.discovery.DiscoveredMedia
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+
+data class ContinueWatchingEntry(
+    val series: CatalogItem,
+    val episode: CatalogEpisode,
+    val progress: EpisodePlaybackProgress
+)
+
 object CatalogRepository {
     suspend fun cacheDiscovery(context: Context, items: List<DiscoveredMedia>) = withContext(Dispatchers.IO) {
         val database = CatalogDatabase.get(context)
@@ -56,6 +63,30 @@ object CatalogRepository {
         val ids = library.getHistory(limit.coerceIn(1, 30)).map { it.mediaId }
         val byId = CatalogDatabase.get(context).getItemsByIds(ids).associateBy { it.id }
         return ids.mapNotNull { byId[it] }.take(limit)
+    }
+
+    /**
+     * Returns the most recently watched, unfinished episodes with their parent
+     * series. Completed episodes remain in history but are not shown as resume items.
+     */
+    fun continueWatching(context: Context, limit: Int = 8): List<ContinueWatchingEntry> {
+        val database = CatalogDatabase.get(context)
+        val progress = database.getRecentEpisodeProgress(50)
+            .filterNot { it.completed }
+            .take(50)
+        if (progress.isEmpty()) return emptyList()
+
+        val seriesById = database.getItemsByIds(progress.map { it.seriesId })
+            .associateBy { it.id }
+        return progress.mapNotNull { saved ->
+            val series = seriesById[saved.seriesId] ?: return@mapNotNull null
+            val episode = database.getSeasons(series.id)
+                .asSequence()
+                .flatMap { database.getEpisodes(it.id).asSequence() }
+                .firstOrNull { it.id == saved.episodeId }
+                ?: return@mapNotNull null
+            ContinueWatchingEntry(series, episode, saved)
+        }.take(limit.coerceIn(1, 20))
     }
 
     fun recommendations(context: Context, limit: Int = 12): List<CatalogItem> {
