@@ -1059,7 +1059,7 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
                             MetadataRow("Licencia de datos", record.licenseName)
                             MetadataRow("Atribución", record.attribution)
                             Text(
-                                "Abrir registro de Wikidata ↗",
+                                "Abrir registro de ${record.providerName} ↗",
                                 color = Accent,
                                 modifier = Modifier.clickable {
                                     runCatching {
