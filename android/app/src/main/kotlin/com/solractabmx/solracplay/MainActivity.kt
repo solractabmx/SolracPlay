@@ -41,6 +41,7 @@ import com.solractabmx.solracplay.discovery.DiscoveryResult
 import com.solractabmx.solracplay.playback.Media3Player
 import com.solractabmx.solracplay.server.LocalServerManager
 import com.solractabmx.solracplay.server.SourceProviderSettings
+import com.solractabmx.solracplay.server.SourceProviderDiagnostics
 import com.solractabmx.solracplay.sources.ProviderManagerScreen
 import com.solractabmx.solracplay.metadata.MetadataCandidate
 import com.solractabmx.solracplay.metadata.MetadataRepository
@@ -90,6 +91,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         SourceProviderSettings.initialize(this)
+        SourceProviderDiagnostics.initialize(this)
         LocalServerManager.start()
         SourceHealthScheduler.schedule(this)
         setContent { SolracPlayApp() }
