@@ -109,3 +109,7 @@ Las fuentes sin derechos verificados permanecen visibles como enlaces externos a
 
 ### Descubrimiento inteligente (0.11.0)
 Los resultados se ordenan por relevancia textual, se eliminan IDs duplicados y el cliente mantiene bloqueada la reproducción de todo candidato no revisado. La puntuación no representa legalidad ni autorización. Las páginas y pósteres externos deben usar HTTPS. Consulta `docs/SOURCES.md` para la política de fuentes.
+
+
+### Registro de proveedores (0.12.0)
+SolracPlay centraliza sus conectores de descubrimiento en `SourceProviderRegistry`. Cada proveedor declara categoría, endpoint, atribución, límite y política de revisión. El endpoint local `/api/discovery/providers` expone el inventario. Se añade descubrimiento de canales IPTV-org de México, pero sus URLs de stream no se entregan al reproductor. La búsqueda sigue siendo de metadatos: ningún proveedor habilita reproducción automáticamente.
