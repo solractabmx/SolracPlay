@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.solractabmx.solracplay.playback.Media3Player
 
 private val Ink = Color(0xFF090D18)
 private val Panel = Color(0xFF171F31)
@@ -29,7 +30,8 @@ data class MediaItem(
     val year: String,
     val description: String,
     val playbackUrl: String? = null,
-    val license: String = "Pendiente de verificar"
+    val license: String = "Pendiente de verificar",
+    val rightsVerified: Boolean = false
 )
 
 private val demoItems = listOf(
@@ -159,7 +161,15 @@ private fun DetailScreen(item: MediaItem, onBack: () -> Unit) {
         Text("${item.category} · ${item.year}", color = Color.LightGray)
         Text(item.description)
         Text("Estado de derechos: ${item.license}", color = Color(0xFFFFD180))
-        Text("No hay una fuente de reproducción verificada.")
+        if (item.rightsVerified && !item.playbackUrl.isNullOrBlank()) {
+            Media3Player(
+                sourceUrl = item.playbackUrl,
+                title = item.title,
+                modifier = Modifier.fillMaxWidth().height(240.dp)
+            )
+        } else {
+            Text("La reproducción se habilitará cuando exista una fuente HTTPS y sus derechos estén verificados.")
+        }
     }
 }
 
