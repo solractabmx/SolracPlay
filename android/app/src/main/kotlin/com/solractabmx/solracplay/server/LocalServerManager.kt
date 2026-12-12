@@ -30,7 +30,7 @@ object LocalServerManager {
                 }
                 get("/api/health") {
                     call.respondText(
-                        """{"status":"ok","service":"SolracPlay Local API","version":"0.6.0"}""",
+                        """{"status":"ok","service":"SolracPlay Local API","version":"0.9.0"}""",
                         ContentType.Application.Json
                     )
                 }
