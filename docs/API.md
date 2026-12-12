@@ -27,3 +27,13 @@ La reproducción solo se habilitará para una fuente individual con derechos ver
 
 ## Integración en la ficha Android
 La pantalla de detalle permite buscar candidatos de Wikidata, revisar sus datos y confirmar manualmente uno. Al aceptarlo, guarda los campos descriptivos, créditos y la procedencia de metadatos en SQLite. La tabla de procedencia conserva proveedor, ID externo, URL de entidad, licencia CC0, atribución y fecha de recuperación. La migración de catálogo v1 a v2 crea esta tabla sin borrar títulos ni relaciones existentes.
+
+
+## Series y episodios (TVmaze)
+- `GET /api/series/search?q=The%20Office&limit=6` — devuelve candidatos de series con ID TVmaze, nombre, sinopsis, estreno, estado, idioma, país, géneros, imagen y URL oficial.
+- `GET /api/series/details?id=1` — devuelve ficha, temporadas, episodios, reparto y equipo de producción de una serie elegida.
+- Los resultados se consultan en TVmaze y se presentan para selección manual; la aplicación no toma automáticamente una coincidencia ambigua.
+- La importación Android guarda IDs TVmaze estables en las relaciones de temporada y episodio, junto con los enlaces de cada episodio.
+- Se conserva la atribución y la licencia CC BY-SA 4.0 en la tabla de procedencia del catálogo.
+- La caché local en memoria dura 6 horas; las peticiones se serializan, se limita el tamaño de respuesta y se realiza un único reintento breve ante HTTP 429.
+- TVmaze aporta metadatos de programación, no URLs de reproducción ni autorización para retransmitir contenido.
