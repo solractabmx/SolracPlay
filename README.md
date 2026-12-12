@@ -39,7 +39,7 @@ Internet Archive, Wikimedia Commons y NASA Image and Video Library se consultan 
 - `server/` y `web/` se mantienen como módulos independientes para desarrollo y expansión futura.
 
 ## Estado de desarrollo
-Versión de trabajo: **0.6.0** (integración inicial de series y temporadas).
+Versión de trabajo: **0.7.0** (seguimiento individual de episodios y continuidad de reproducción).
 
 Implementado en esta etapa:
 - Servidor Ktor local.
@@ -49,6 +49,11 @@ Implementado en esta etapa:
 - Inicio muestra una sección para continuar explorando y recomendaciones locales ordenadas por similitud básica de tipo y país.
 - Búsqueda local con filtros combinables de tipo, año, país y género; el apartado Series consulta TVmaze y guarda los resultados en el catálogo local.
 - Resultados con arte de portada y fichas con secciones para sinopsis, créditos, temporadas, episodios y evidencia de fuentes.
+- Seguimiento individual por episodio: posición, duración, porcentaje, estado visto/pendiente y fecha de última reproducción.
+- Guardado periódico del progreso desde Media3, además de pausa, error y salida del reproductor; la posición se restaura al reabrir el episodio.
+- Estante «Continuar viendo» en Inicio y resumen del último episodio visto dentro de la ficha de cada serie.
+- Controles para marcar episodios como vistos, pendientes o reiniciar su progreso.
+- Fuentes específicas de episodio en SQLite, con la misma validación estricta de HTTPS, licencia, derechos y fecha de revisión.
 - Base SQLite independiente para catálogo, temporadas, episodios, fuentes con evidencia de derechos y créditos.
 - Filtros locales por texto, tipo, año, país, género e idioma.
 - Preferencias persistentes de tema, idioma, subtítulos, audio y reproducción.
@@ -75,3 +80,11 @@ La ficha Android puede consultar Wikidata a través del servidor Ktor local. El 
 
 ## Series y episodios (0.6.0)
 Las fichas de series pueden buscar candidatos en TVmaze, mostrar sus datos de identificación y permitir importar la serie elegida. La importación guarda temporadas, episodios numerados, sinopsis, duración, fecha de emisión, reparto y equipo de producción en SQLite. Se conservan IDs externos y procedencia TVmaze bajo CC BY-SA 4.0. Los datos de TVmaze son informativos y no habilitan reproducción.
+
+
+## Seguimiento de episodios (0.7.0)
+El catálogo guarda progreso independiente por episodio en SQLite: posición, duración, estado de finalización y última fecha de reproducción. Media3 actualiza el registro periódicamente mientras reproduce y también al pausar, finalizar, producirse un error o cerrar el reproductor. Si la preferencia «Recordar posición de reproducción» está activa, el episodio restaura la última posición guardada.
+
+Inicio incorpora «Continuar viendo» para episodios incompletos. La ficha de serie muestra el último episodio visto y permite marcar un episodio como visto, pendiente o reiniciar su progreso. El progreso se conserva aunque se vuelva a importar la metadata de TVmaze; las fuentes de reproducción de episodios se guardan en una tabla separada y solo se habilitan con evidencia de derechos verificada.
+
+TVmaze continúa siendo un proveedor de metadatos, no de vídeo. Los episodios importados no adquieren automáticamente fuentes reproducibles. La función de reproducción aparece únicamente cuando se registra una fuente HTTPS individual que supera las validaciones de derechos.
