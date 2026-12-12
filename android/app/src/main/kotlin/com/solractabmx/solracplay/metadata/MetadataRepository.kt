@@ -20,6 +20,8 @@ data class MetadataCandidate(
     val cast: List<String>,
     val directors: List<String>,
     val sourceUrl: String,
+    val licenseName: String,
+    val licenseUrl: String,
     val attribution: String
 )
 
@@ -73,6 +75,8 @@ object MetadataRepository {
                                 cast = metadata.readStringArray("cast"),
                                 directors = metadata.readStringArray("directors"),
                                 sourceUrl = item.optString("sourceUrl"),
+                                licenseName = json.optString("license", "CC0 1.0"),
+                                licenseUrl = json.optString("licenseUrl", "https://creativecommons.org/publicdomain/zero/1.0/"),
                                 attribution = item.optString("attribution")
                             )
                         )
