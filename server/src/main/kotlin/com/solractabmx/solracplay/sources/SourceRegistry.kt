@@ -8,8 +8,8 @@ object SourceRegistry {
             kind = SourceKind.IPTV_PLAYLIST,
             homepage = "https://github.com/iptv-org/iptv",
             catalogUrl = "https://iptv-org.github.io/iptv/index.m3u",
-            description = "Directorio comunitario de enlaces IPTV públicos. Cada canal requiere revisión individual de derechos y disponibilidad.",
-            enabled = false
+            description = "Directorio comunitario IPTV; este conector consulta la lista de México. Cada canal requiere revisión individual de derechos y disponibilidad.",
+            enabled = true
         ),
         SourceDescriptor(
             id = "internet-archive",
@@ -17,8 +17,8 @@ object SourceRegistry {
             kind = SourceKind.OPEN_MEDIA_CATALOG,
             homepage = "https://archive.org/details/movies",
             catalogUrl = "https://archive.org/advancedsearch.php",
-            description = "Colección de películas, cortos y material histórico. La licencia y permisos se verifican por elemento.",
-            enabled = false
+            description = "Búsqueda en películas y cortometrajes. La licencia y los permisos se verifican por elemento.",
+            enabled = true
         ),
         SourceDescriptor(
             id = "wikimedia-commons",
@@ -26,8 +26,8 @@ object SourceRegistry {
             kind = SourceKind.OPEN_MEDIA_CATALOG,
             homepage = "https://commons.wikimedia.org/",
             catalogUrl = "https://commons.wikimedia.org/w/api.php",
-            description = "Archivos audiovisuales con licencias y condiciones que deben conservarse y mostrarse por archivo.",
-            enabled = false
+            description = "Búsqueda de archivos de video y metadatos de licencia, autor y atribución por archivo.",
+            enabled = true
         ),
         SourceDescriptor(
             id = "nasa-media",
