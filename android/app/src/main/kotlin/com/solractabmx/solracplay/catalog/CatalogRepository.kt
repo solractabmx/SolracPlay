@@ -3,9 +3,11 @@ package com.solractabmx.solracplay.catalog
 import android.content.Context
 import com.solractabmx.solracplay.data.LocalLibraryDatabase
 import com.solractabmx.solracplay.discovery.DiscoveredMedia
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 object CatalogRepository {
-    fun cacheDiscovery(context: Context, items: List<DiscoveredMedia>) {
+    suspend fun cacheDiscovery(context: Context, items: List<DiscoveredMedia>) = withContext(Dispatchers.IO) {
         val database = CatalogDatabase.get(context)
         items.forEach { discovered ->
             val kind = when (discovered.mediaType.lowercase()) {
