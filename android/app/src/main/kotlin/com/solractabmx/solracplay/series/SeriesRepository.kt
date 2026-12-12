@@ -68,6 +68,12 @@ object SeriesRepository {
         withContext(Dispatchers.IO) {
             val json = JSONObject(getLocal("$baseUrl/api/series/search?q=${encode(title)}&limit=6"))
             val results = json.optJSONArray("results") ?: JSONArray()
+            if (results.length() == 0) {
+                val warnings = json.optJSONArray("warnings")
+                if (warnings != null && warnings.length() > 0) {
+                    error(warnings.optString(0))
+                }
+            }
             buildList {
                 for (index in 0 until results.length()) {
                     val item = results.optJSONObject(index) ?: continue
@@ -83,6 +89,9 @@ object SeriesRepository {
             val json = JSONObject(getLocal("$baseUrl/api/series/details?id=$showId"))
             val showJson = json.optJSONObject("show")
                 ?: error(json.optJSONArray("warnings")?.optString(0) ?: "No se encontró la serie.")
+            if (showJson.optInt("id", -1) != showId) {
+                error(json.optJSONArray("warnings")?.optString(0) ?: "TVmaze no devolvió la serie solicitada.")
+            }
             val show = showJson.toCandidate(showId)
 
             val seasonsJson = json.optJSONArray("seasons") ?: JSONArray()
