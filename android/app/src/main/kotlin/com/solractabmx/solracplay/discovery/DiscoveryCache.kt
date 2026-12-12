@@ -4,6 +4,7 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
+import java.util.Locale
 
 /**
  * Small on-device metadata cache. It stores catalogue descriptions only,
@@ -118,7 +119,7 @@ object DiscoveryCache {
 
     private fun storageKey(key: String): String {
         val digest = MessageDigest.getInstance("SHA-256")
-            .digest(key.trim().lowercase().toByteArray(Charsets.UTF_8))
+            .digest(key.trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " ").toByteArray(Charsets.UTF_8))
         return PREFIX + digest.joinToString("") { "%02x".format(it) }
     }
 
