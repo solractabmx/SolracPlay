@@ -45,6 +45,7 @@ import com.solractabmx.solracplay.metadata.MetadataRepository
 import com.solractabmx.solracplay.series.SeriesRepository
 import com.solractabmx.solracplay.series.TvmazeShowCandidate
 import com.solractabmx.solracplay.sources.SourceManagerScreen
+import com.solractabmx.solracplay.sources.SourceHealthScheduler
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -87,6 +88,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         LocalServerManager.start()
+        SourceHealthScheduler.schedule(this)
         setContent { SolracPlayApp() }
     }
 }
