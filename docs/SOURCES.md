@@ -12,6 +12,7 @@ La descarga es secundaria y solo podrá habilitarse cuando los derechos del elem
 | IPTV-org | Directorio IPTV comunitario | Descubrir canales y metadatos M3U | Cada emisora y stream requiere revisión; no habilitar la lista completa automáticamente |
 | Internet Archive | Catálogo audiovisual | Buscar películas, cortos y documentales | Revisar derechos/uso del ítem individual; no asumir que todo el catálogo es reutilizable |
 | Wikimedia Commons | API de medios | Buscar archivos audiovisuales | Guardar licencia, autor, atribución y URL de la página del archivo |
+| NASA Image and Video Library | API multimedia pública | Buscar videos científicos, espaciales y documentales | Mantener revisión por recurso; comprobar aviso de uso y derechos de terceros |
 | NASA Image and Video Library | API multimedia pública | Contenido espacial y científico | Revisar avisos por recurso, terceros, marcas y restricciones aplicables |
 | Fuentes propias | Biblioteca del usuario/editor | Contenido propio o licenciado | Requerir declaración y evidencia de autorización |
 
@@ -24,6 +25,7 @@ La descarga es secundaria y solo podrá habilitarse cuando los derechos del elem
 - Wikimedia Commons API: https://commons.wikimedia.org/w/api.php
 - NASA Image and Video Library: https://images.nasa.gov/
 - NASA Media API: https://images-api.nasa.gov/
+- Aviso de uso NASA: https://www.nasa.gov/nasa-brand-center/images-and-media/
 
 ## Estados de derechos
 - `VERIFIED_PUBLIC_DOMAIN`: dominio público verificado para el territorio previsto.
@@ -47,6 +49,6 @@ La descarga es secundaria y solo podrá habilitarse cuando los derechos del elem
 - Adaptador IPTV M3U + EPG con importación en cuarentena.
 - Adaptador Internet Archive con Advanced Search y metadatos de derechos por ítem.
 - Adaptador Wikimedia Commons con metadatos de licencia y atribución.
-- Adaptador NASA con búsqueda de colecciones audiovisuales.
+- Enriquecer el adaptador NASA con metadatos de colecciones y comprobación de avisos de uso.
 - Reproductor web HLS y reproducción continua.
 - Panel editorial para revisar, aprobar, suspender y auditar fuentes.
