@@ -286,7 +286,7 @@ private fun MoreScreen(
             }
         }
         item {
-            Text("SolracPlay · 0.4.0", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+            Text("SolracPlay · 0.7.0", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                 fontSize = 11.sp, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp))
         }
     }
