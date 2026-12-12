@@ -98,11 +98,11 @@ fun SolracPlayApp() {
                 Column {
                     Column(
                         Modifier.fillMaxWidth()
-                            .background(Brush.horizontalGradient(listOf(Color(0xFF251747), Ink)))
+                            .background(MaterialTheme.colorScheme.surface)
                             .padding(horizontal = 20.dp, vertical = 20.dp)
                     ) {
-                        Text("SOLRACPLAY", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Black)
-                        Text("Entretenimiento gratuito · fuentes abiertas", color = Color.LightGray, fontSize = 12.sp)
+                        Text("SOLRACPLAY", color = MaterialTheme.colorScheme.onSurface, fontSize = 24.sp, fontWeight = FontWeight.Black)
+                        Text("Entretenimiento gratuito · fuentes abiertas", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.68f), fontSize = 12.sp)
                     }
                     Box(Modifier.weight(1f)) {
                         when (tab) {
@@ -358,7 +358,7 @@ private fun DiscoveryCatalogScreen(
                     Text(media.year + " · " + media.country + " · " + media.providerName,
                         color = Color.LightGray, fontSize = 11.sp)
                     Spacer(Modifier.height(8.dp))
-                    Text(media.description, color = Color(0xFFD0D5E2))
+                    Text(media.description, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f))
                     Spacer(Modifier.height(8.dp))
                     Text("Consultar ficha y derechos →", color = Accent, fontWeight = FontWeight.SemiBold)
                 }
@@ -408,7 +408,7 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
         }
         item {
             Text("SINOPSIS", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            Text(media.synopsis, color = Color(0xFFE0E4EF))
+            Text(media.synopsis, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f))
         }
         item {
             Text("DETALLES Y PROCEDENCIA", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
@@ -447,7 +447,7 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
 private fun MetadataRow(label: String, value: String) {
     Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
         Text(label, color = Color.LightGray, fontSize = 11.sp)
-        Text(value, color = Color.White, fontSize = 14.sp)
+        Text(value, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
     }
 }
 
