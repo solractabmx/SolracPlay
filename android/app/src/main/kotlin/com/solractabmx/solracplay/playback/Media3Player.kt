@@ -96,7 +96,7 @@ fun Media3Player(
                 } else {
                     persistenceScope.launch(Dispatchers.IO) {
                         CatalogDatabase.get(context).saveEpisodeProgress(snapshot)
-                        withContext(Dispatchers.Main) { onProgressSaved?.invoke(snapshot) }
+                        withContext(Dispatchers.Main) { currentOnProgressSaved?.invoke(snapshot) }
                     }
                 }
             }
