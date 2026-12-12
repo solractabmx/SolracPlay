@@ -645,6 +645,7 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
     val rememberPlaybackPosition = remember(media.id) {
         PreferencesStore.load(context).rememberPosition
     }
+    var activeEpisodeId by remember(media.id) { mutableStateOf<String?>(null) }
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1130,17 +1131,27 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
                                     }
                                 }
                                 if (playableEpisodeSource != null) {
-                                    Media3Player(
-                                        sourceUrl = playableEpisodeSource.streamUrl!!,
-                                        title = episode.title,
-                                        modifier = Modifier.fillMaxWidth().height(210.dp),
-                                        progressSeriesId = media.id,
-                                        progressEpisodeId = episode.id,
-                                        rememberPosition = rememberPlaybackPosition,
-                                        onProgressSaved = { updated ->
-                                            episodeProgress = episodeProgress + (episode.id to updated)
-                                        }
-                                    )
+                                    OutlinedButton(
+                                        onClick = {
+                                            activeEpisodeId = if (activeEpisodeId == episode.id) null else episode.id
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(if (activeEpisodeId == episode.id) "Cerrar reproductor" else "Reproducir episodio")
+                                    }
+                                    if (activeEpisodeId == episode.id) {
+                                        Media3Player(
+                                            sourceUrl = playableEpisodeSource.streamUrl!!,
+                                            title = episode.title,
+                                            modifier = Modifier.fillMaxWidth().height(210.dp),
+                                            progressSeriesId = media.id,
+                                            progressEpisodeId = episode.id,
+                                            rememberPosition = rememberPlaybackPosition,
+                                            onProgressSaved = { updated ->
+                                                episodeProgress = episodeProgress + (episode.id to updated)
+                                            }
+                                        )
+                                    }
                                 } else {
                                     Text(
                                         "Sin fuente HTTPS autorizada para reproducir este episodio.",
