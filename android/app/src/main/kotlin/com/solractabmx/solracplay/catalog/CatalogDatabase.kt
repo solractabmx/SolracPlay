@@ -570,7 +570,8 @@ class CatalogDatabase private constructor(context: Context) :
                     RightsStatus.valueOf(cursor.getString(cursor.getColumnIndexOrThrow("rights_status")))
                 }.getOrDefault(RightsStatus.REVIEW_REQUIRED),
                 checkedAt = cursor.getNullableLong("checked_at"),
-                playable = cursor.getInt(cursor.getColumnIndexOrThrow("playable")) == 1
+                playable = cursor.getInt(cursor.getColumnIndexOrThrow("playable")) == 1,
+                transportStatus = cursor.getString(cursor.getColumnIndexOrThrow("transport_status"))
             )
         }
         return result
