@@ -153,7 +153,7 @@ fun Media3Player(
             }
             if (shouldAutoStart) player.play()
             if (canRememberEpisode) {
-                while (isActive) {
+                while (isActive && player.playbackState != Player.STATE_ENDED) {
                     delay(15_000L)
                     if (player.isPlaying && player.duration > 0L) {
                         val snapshot = EpisodePlaybackProgress(
