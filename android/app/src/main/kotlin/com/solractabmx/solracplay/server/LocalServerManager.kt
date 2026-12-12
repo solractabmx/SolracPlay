@@ -9,6 +9,8 @@ import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
 import io.ktor.server.request.queryParameters
+import org.json.JSONArray
+import org.json.JSONObject
 
 /** Private loopback-only API; it is not exposed to the local network. */
 object LocalServerManager {
@@ -28,14 +30,34 @@ object LocalServerManager {
                 }
                 get("/api/health") {
                     call.respondText(
-                        """{"status":"ok","service":"SolracPlay Local API","version":"0.2.0"}""",
+                        """{"status":"ok","service":"SolracPlay Local API","version":"0.5.0"}""",
                         ContentType.Application.Json
                     )
                 }
                 get("/api/discovery/search") {
                     val query = call.request.queryParameters["q"].orEmpty()
                     val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 20
-                    call.respondText(LocalDiscoveryService.search(query, limit), ContentType.Application.Json)
+                    call.respondText(
+                        LocalDiscoveryService.search(query, limit),
+                        ContentType.Application.Json
+                    )
+                }
+                get("/api/metadata/search") {
+                    val query = call.request.queryParameters["q"].orEmpty()
+                    val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 5
+                    val response = runCatching {
+                        WikidataMetadataProvider.search(query, limit)
+                    }.getOrElse { error ->
+                        JSONObject()
+                            .put("query", query.take(100))
+                            .put("provider", "wikidata")
+                            .put("results", JSONArray())
+                            .put("warnings", JSONArray().put(
+                                error.message ?: "No se pudieron consultar los metadatos."
+                            ))
+                            .toString()
+                    }
+                    call.respondText(response, ContentType.Application.Json)
                 }
             }
         }.start(wait = false)
