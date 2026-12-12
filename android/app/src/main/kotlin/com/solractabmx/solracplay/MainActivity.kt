@@ -111,7 +111,7 @@ fun SolracPlayApp() {
     MaterialTheme(colorScheme = colors) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             if (selected != null) {
-                DetailScreen(selected!!, onBack = { selected = null })
+                DetailScreen(selected!!, preferences = preferences, onBack = { selected = null })
             } else {
                 Column {
                     Column(
@@ -616,7 +616,7 @@ private fun CatalogItem.toMediaItem(): MediaItem {
 }
 
 @Composable
-private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
+private fun DetailScreen(media: MediaItem, preferences: AppPreferences, onBack: () -> Unit) {
     val context = LocalContext.current
     val library = remember { LocalLibraryDatabase.get(context) }
     var favorite by remember(media.id) { mutableStateOf(library.isFavorite(media.id)) }
@@ -642,10 +642,33 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
     var episodeProgress by remember(media.id) {
         mutableStateOf(catalog.getSeriesProgress(media.id).associateBy { it.episodeId })
     }
-    val rememberPlaybackPosition = remember(media.id) {
-        PreferencesStore.load(context).rememberPosition
-    }
+    val rememberPlaybackPosition = preferences.rememberPosition
     var activeEpisodeId by remember(media.id) { mutableStateOf<String?>(null) }
+    var autoStartEpisodeId by remember(media.id) { mutableStateOf<String?>(null) }
+    val orderedEpisodes = remember(media.id, seasons) {
+        seasons.flatMap { catalog.getEpisodes(it.id) }
+    }
+    val verifiedPlayableEpisodeIds = remember(orderedEpisodes) {
+        orderedEpisodes.filter { episode ->
+            catalog.getEpisodeSources(episode.id).any { source ->
+                source.playable &&
+                    source.rightsStatus in setOf(
+                        com.solractabmx.solracplay.catalog.RightsStatus.VERIFIED_PUBLIC_DOMAIN,
+                        com.solractabmx.solracplay.catalog.RightsStatus.VERIFIED_OPEN_LICENSE,
+                        com.solractabmx.solracplay.catalog.RightsStatus.AUTHORIZED_PROVIDER
+                    ) &&
+                    source.pageUrl.startsWith("https://", ignoreCase = true) &&
+                    source.licenseUrl?.startsWith("https://", ignoreCase = true) == true &&
+                    source.streamUrl?.startsWith("https://", ignoreCase = true) == true &&
+                    source.checkedAt != null
+            }
+        }.map { it.id }.toSet()
+    }
+    LaunchedEffect(activeEpisodeId, autoStartEpisodeId) {
+        if (activeEpisodeId != null && autoStartEpisodeId == activeEpisodeId) {
+            autoStartEpisodeId = null
+        }
+    }
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1073,6 +1096,10 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
                             Text(season.title.ifBlank { "Temporada ${season.seasonNumber}" }, fontWeight = FontWeight.Bold)
                             catalog.getEpisodes(season.id).forEach { episode ->
                                 val savedProgress = episodeProgress[episode.id]
+                                val nextPlayableEpisode = orderedEpisodes
+                                    .dropWhile { it.id != episode.id }
+                                    .drop(1)
+                                    .firstOrNull { it.id in verifiedPlayableEpisodeIds }
                                 val episodeSources = catalog.getEpisodeSources(episode.id)
                                 val playableEpisodeSource = episodeSources.firstOrNull { source ->
                                     source.playable &&
@@ -1151,7 +1178,13 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
                                 if (playableEpisodeSource != null) {
                                     OutlinedButton(
                                         onClick = {
-                                            activeEpisodeId = if (activeEpisodeId == episode.id) null else episode.id
+                                            if (activeEpisodeId == episode.id) {
+                                                activeEpisodeId = null
+                                                autoStartEpisodeId = null
+                                            } else {
+                                                activeEpisodeId = episode.id
+                                                autoStartEpisodeId = null
+                                            }
                                         },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
@@ -1165,10 +1198,30 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
                                             progressSeriesId = media.id,
                                             progressEpisodeId = episode.id,
                                             rememberPosition = rememberPlaybackPosition,
+                                            startPlayback = autoStartEpisodeId == episode.id,
                                             onProgressSaved = { updated ->
                                                 episodeProgress = episodeProgress + (episode.id to updated)
+                                            },
+                                            onEpisodeEnded = {
+                                                if (preferences.autoPlayNext && nextPlayableEpisode != null) {
+                                                    activeEpisodeId = nextPlayableEpisode.id
+                                                    autoStartEpisodeId = nextPlayableEpisode.id
+                                                } else {
+                                                    autoStartEpisodeId = null
+                                                }
                                             }
                                         )
+                                    }
+                                    if (activeEpisodeId == episode.id && nextPlayableEpisode != null) {
+                                        TextButton(
+                                            onClick = {
+                                                activeEpisodeId = nextPlayableEpisode.id
+                                                autoStartEpisodeId = nextPlayableEpisode.id
+                                            },
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Text("Siguiente episodio · ${nextPlayableEpisode.title}")
+                                        }
                                     }
                                 } else {
                                     Text(
