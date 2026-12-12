@@ -426,8 +426,9 @@ private fun DiscoveryCatalogScreen(
                     error = null
                     scope.launch {
                         try {
-                            response = DiscoveryRepository.search(LocalServerManager.BASE_URL, query)
-                            CatalogRepository.cacheDiscovery(context, response!!.results)
+                            val searchResult = DiscoveryRepository.search(LocalServerManager.BASE_URL, query)
+                            CatalogRepository.cacheDiscovery(context, searchResult.results)
+                            response = searchResult
                         } catch (e: Exception) {
                             error = e.message ?: "No se pudo consultar el servidor."
                         } finally {
