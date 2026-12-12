@@ -39,7 +39,7 @@ Internet Archive, Wikimedia Commons y NASA Image and Video Library se consultan 
 - `server/` y `web/` se mantienen como módulos independientes para desarrollo y expansión futura.
 
 ## Estado de desarrollo
-Versión de trabajo: **0.7.0** (seguimiento individual de episodios y continuidad de reproducción).
+Versión de trabajo: **0.8.0** (siguiente episodio y reproducción automática configurable).
 
 Implementado en esta etapa:
 - Servidor Ktor local.
@@ -54,6 +54,9 @@ Implementado en esta etapa:
 - Estante «Continuar viendo» en Inicio y resumen del último episodio visto dentro de la ficha de cada serie.
 - Controles para marcar episodios como vistos, pendientes o reiniciar su progreso.
 - Fuentes específicas de episodio en SQLite, con la misma validación estricta de HTTPS, licencia, derechos y fecha de revisión.
+- Botón «Siguiente episodio» que avanza al siguiente episodio disponible con fuente autorizada.
+- Reproducción automática configurable al terminar un episodio, respetando el orden de temporadas y episodios.
+- El avance manual también inicia el siguiente episodio; al desactivar la reproducción automática, el reproductor espera al usuario al terminar.
 - Base SQLite independiente para catálogo, temporadas, episodios, fuentes con evidencia de derechos y créditos.
 - Filtros locales por texto, tipo, año, país, género e idioma.
 - Preferencias persistentes de tema, idioma, subtítulos, audio y reproducción.
@@ -88,3 +91,7 @@ El catálogo guarda progreso independiente por episodio en SQLite: posición, du
 Inicio incorpora «Continuar viendo» para episodios incompletos. La ficha de serie muestra el último episodio visto y permite marcar un episodio como visto, pendiente o reiniciar su progreso. El progreso se conserva aunque se vuelva a importar la metadata de TVmaze; las fuentes de reproducción de episodios se guardan en una tabla separada y solo se habilitan con evidencia de derechos verificada.
 
 TVmaze continúa siendo un proveedor de metadatos, no de vídeo. Los episodios importados no adquieren automáticamente fuentes reproducibles. La función de reproducción aparece únicamente cuando se registra una fuente HTTPS individual que supera las validaciones de derechos.
+
+
+## Continuidad de reproducción (0.8.0)
+La ficha de una serie ordena los episodios según la temporada y el número de episodio almacenados por el proveedor. Desde el reproductor se puede avanzar manualmente al siguiente episodio que tenga una fuente HTTPS y derechos verificados. La opción «Reproducir siguiente episodio» de Ajustes controla el avance automático al recibir el evento de finalización de Media3. Si está desactivada, el episodio termina sin cambiar al siguiente; el usuario conserva el botón para avanzar manualmente. El siguiente episodio comienza reproduciéndose al avanzar manualmente o por reproducción automática. No se crean URLs ni se infieren permisos: cada episodio debe tener su propia fuente autorizada.
