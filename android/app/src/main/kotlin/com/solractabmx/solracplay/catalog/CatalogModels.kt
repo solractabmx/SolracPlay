@@ -106,3 +106,23 @@ data class CatalogMetadataProvenance(
     val attribution: String,
     val retrievedAt: Long
 )
+
+
+/**
+ * Local playback state for one episode. The episode ID intentionally has no
+ * foreign key so a metadata refresh cannot erase viewing progress.
+ */
+data class EpisodePlaybackProgress(
+    val episodeId: String,
+    val seriesId: String,
+    val positionMs: Long,
+    val durationMs: Long,
+    val completed: Boolean = false,
+    val lastWatchedAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis()
+) {
+    val progressFraction: Float
+        get() = if (durationMs > 0L) {
+            (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+        } else 0f
+}
