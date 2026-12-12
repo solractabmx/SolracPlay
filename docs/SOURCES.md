@@ -131,3 +131,7 @@ La caché privada del dispositivo conserva resultados de búsqueda por tipo y co
 
 ## Recomendaciones locales (0.17.0)
 El perfil se calcula en el dispositivo con favoritos, historial local, progreso de episodios y términos normalizados de búsqueda. No se envían títulos vistos, consultas ni preferencias a los proveedores. Se puede desactivar la personalización o borrar el aprendizaje de búsquedas desde Privacidad y seguridad; esta acción no elimina favoritos ni historial. La puntuación sirve únicamente para ordenar el catálogo; no constituye evidencia de licencia ni habilita reproducción.
+
+
+## Revisión de fuentes (0.17.1)
+La elegibilidad de reproducción requiere estado de derechos explícitamente verificado, página de origen HTTPS, licencia HTTPS, stream HTTPS, fecha de comprobación y transporte ONLINE. Un fallo de conectividad deshabilita la reproducción. Una comprobación posterior satisfactoria puede restaurar la elegibilidad técnica solo si la evidencia de derechos continúa completa; nunca convierte REVIEW_REQUIRED en autorizado. La ficha de películas usa el reproductor integrado para fuentes guardadas que cumplen todas estas condiciones.
