@@ -40,7 +40,7 @@ import java.util.UUID
 private data class SourceTarget(val id: String, val label: String, val isEpisode: Boolean)
 
 @Composable
-fun SourceManagerScreen() {
+fun SourceManagerScreen(onBack: () -> Unit = {}) {
     val context = LocalContext.current
     val db = remember { CatalogDatabase.get(context) }
     val scope = rememberCoroutineScope()
@@ -86,6 +86,7 @@ fun SourceManagerScreen() {
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
+            TextButton(onClick = onBack) { Text("← Volver a Más opciones") }
             Text("ADMINISTRADOR DE FUENTES", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             Text("Registra una fuente por película, canal o episodio. La comprobación técnica no sustituye la revisión legal.")
         }
