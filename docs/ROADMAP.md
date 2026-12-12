@@ -31,16 +31,20 @@
 - Resolves linked entity labels in Spanish with English fallback.
 - Adds in-process 12-hour caching, serialized requests, bounded result counts, timeouts and response-size limits.
 - Includes Wikidata entity URL and CC0 1.0 data attribution.
+- Android detail screen now calls the local metadata endpoint and displays candidate matches for manual selection.
+- Accepted metadata updates original title, year, country and genres; cast/director credits are saved locally.
+- SQLite catalog schema v2 stores provider/entity ID, source URL, CC0 license and attribution for accepted metadata.
+- Existing catalog databases migrate from v1 by adding the provenance table without replacing the user's catalog.
+- The detail screen refreshes saved credits and provenance after applying a candidate.
 - Metadata results do not create playback URLs or change source rights/playable state.
 
 ## Next implementation
-1. Add an Android repository/model for the metadata endpoint and connect it to the detail screen.
-2. Validate candidate identity using title, year and source context before applying metadata.
-3. Persist accepted metadata and provider provenance in SQLite, with cache expiry and refresh.
-4. Add provider-level pagination, cancellation and deduplication by provider ID.
-5. Populate season/episode relations only from explicit provider identifiers; never infer them from title similarity.
-6. Add editorial review tools for individual source rights and playback compatibility.
-7. Improve recommendations with user-controlled signals and richer verified catalog data.
+1. Add candidate validation that compares title and year before recommending a match; keep manual confirmation.
+2. Persist a durable metadata response cache with expiry and explicit refresh.
+3. Add provider-level pagination, cancellation and deduplication by provider ID.
+4. Populate season/episode relations only from explicit provider identifiers; never infer them from title similarity.
+5. Add editorial review tools for individual source rights and playback compatibility.
+6. Improve recommendations with user-controlled signals and richer verified catalog data.
 
 ## Playback milestone
 - Only enable playback for an individually reviewed and compatible source.
