@@ -60,6 +60,29 @@ object LocalServerManager {
                         ContentType.Application.Json
                     )
                 }
+                get("/api/discovery/diagnostics") {
+                    val diagnostics = JSONArray()
+                    SourceProviderDiagnostics.all().forEach { item ->
+                        diagnostics.put(
+                            JSONObject()
+                                .put("providerId", item.providerId)
+                                .put("status", item.status)
+                                .put("checkedAt", item.checkedAt)
+                                .put("durationMs", item.durationMs)
+                                .put("resultCount", item.resultCount)
+                                .put("totalRequests", item.totalRequests)
+                                .put("successfulRequests", item.successfulRequests)
+                                .put("successRate", item.successRate)
+                                .put("lastError", item.lastError)
+                        )
+                    }
+                    call.respondText(
+                        JSONObject().put("diagnostics", diagnostics)
+                            .put("scope", "metadata-discovery-only")
+                            .toString(),
+                        ContentType.Application.Json
+                    )
+                }
                 get("/api/discovery/search") {
                     val query = call.request.queryParameters["q"].orEmpty()
                     val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 20
@@ -88,6 +111,8 @@ object LocalServerManager {
                 get("/api/series/search") {
                     val query = call.request.queryParameters["q"].orEmpty()
                     val requested = call.request.queryParameters["limit"]?.toIntOrNull() ?: 5
+                    val diagnosticStarted = android.os.SystemClock.elapsedRealtime()
+                    val diagnosticStarted = android.os.SystemClock.elapsedRealtime()
                     val response = if (!SourceProviderSettings.isEnabled("tvmaze")) {
                         JSONObject().put("provider", "TVmaze").put("results", JSONArray())
                             .put("warnings", JSONArray().put("TVmaze está pausado en el Centro de proveedores."))
@@ -98,6 +123,15 @@ object LocalServerManager {
                         JSONObject().put("provider", "TVmaze").put("results", JSONArray())
                             .put("warnings", JSONArray().put(error.message ?: "No se pudieron buscar series."))
                             .toString()
+                    }
+                    val parsedCount = runCatching { JSONObject(response).optJSONArray("results")?.length() ?: 0 }.getOrDefault(0)
+                    val warningCount = runCatching { JSONObject(response).optJSONArray("warnings")?.length() ?: 0 }.getOrDefault(0)
+                    if (!SourceProviderSettings.isEnabled("tvmaze")) {
+                        SourceProviderDiagnostics.recordFailure("tvmaze", android.os.SystemClock.elapsedRealtime() - diagnosticStarted, "Proveedor desactivado por el usuario.")
+                    } else if (warningCount > 0) {
+                        SourceProviderDiagnostics.recordFailure("tvmaze", android.os.SystemClock.elapsedRealtime() - diagnosticStarted, "TVmaze devolvió advertencias durante la búsqueda.")
+                    } else {
+                        SourceProviderDiagnostics.recordSuccess("tvmaze", android.os.SystemClock.elapsedRealtime() - diagnosticStarted, parsedCount)
                     }
                     call.respondText(response, ContentType.Application.Json)
                 }
@@ -117,6 +151,15 @@ object LocalServerManager {
                             .put("cast", JSONArray()).put("crew", JSONArray())
                             .put("warnings", JSONArray().put(error.message ?: "No se pudieron cargar temporadas y episodios."))
                             .toString()
+                    }
+                    val episodeCount = runCatching { JSONObject(response).optJSONArray("episodes")?.length() ?: 0 }.getOrDefault(0)
+                    val warningCount = runCatching { JSONObject(response).optJSONArray("warnings")?.length() ?: 0 }.getOrDefault(0)
+                    if (!SourceProviderSettings.isEnabled("tvmaze")) {
+                        SourceProviderDiagnostics.recordFailure("tvmaze", android.os.SystemClock.elapsedRealtime() - diagnosticStarted, "Proveedor desactivado por el usuario.")
+                    } else if (warningCount > 0) {
+                        SourceProviderDiagnostics.recordFailure("tvmaze", android.os.SystemClock.elapsedRealtime() - diagnosticStarted, "TVmaze devolvió advertencias al cargar detalles.")
+                    } else {
+                        SourceProviderDiagnostics.recordSuccess("tvmaze", android.os.SystemClock.elapsedRealtime() - diagnosticStarted, episodeCount)
                     }
                     call.respondText(response, ContentType.Application.Json)
                 }
