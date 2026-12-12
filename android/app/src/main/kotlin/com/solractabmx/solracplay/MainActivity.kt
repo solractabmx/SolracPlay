@@ -391,6 +391,27 @@ private fun DiscoveryCatalogScreen(
     val scope = rememberCoroutineScope()
     val catalog = remember { CatalogDatabase.get(context) }
 
+    fun executeSearch(forceRefresh: Boolean) {
+        loading = true
+        response = null
+        error = null
+        scope.launch {
+            try {
+                val searchResult = if (categoryFilter == "series") {
+                    DiscoveryRepository.searchSeries(context, LocalServerManager.BASE_URL, query, forceRefresh)
+                } else {
+                    DiscoveryRepository.search(context, LocalServerManager.BASE_URL, query, forceRefresh)
+                }
+                CatalogRepository.cacheDiscovery(context, searchResult.results)
+                response = searchResult
+            } catch (e: Exception) {
+                error = e.message ?: "No se pudo consultar el servidor."
+            } finally {
+                loading = false
+            }
+        }
+    }
+
     val found = response?.results.orEmpty().filter { media ->
         val typeMatches = categoryFilter == null ||
             (categoryFilter == "movie" && media.mediaType.lowercase() in listOf("movie", "movies", "film", "video", "documentary")) ||
@@ -469,29 +490,14 @@ private fun DiscoveryCatalogScreen(
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
-                    onClick = {
-                        loading = true
-                    response = null
-                    error = null
-                    scope.launch {
-                        try {
-                            val searchResult = if (categoryFilter == "series") {
-                                DiscoveryRepository.searchSeries(LocalServerManager.BASE_URL, query)
-                            } else {
-                                DiscoveryRepository.search(LocalServerManager.BASE_URL, query)
-                            }
-                            CatalogRepository.cacheDiscovery(context, searchResult.results)
-                            response = searchResult
-                        } catch (e: Exception) {
-                            error = e.message ?: "No se pudo consultar el servidor."
-                        } finally {
-                            loading = false
-                        }
-                    }
-                },
+                    onClick = { executeSearch(false) },
                     enabled = !loading && query.trim().length >= 2,
                     modifier = Modifier.weight(1f)
                 ) { Text(if (loading) "Buscando..." else "Buscar") }
+                OutlinedButton(
+                    onClick = { executeSearch(true) },
+                    enabled = !loading && query.trim().length >= 2
+                ) { Text("Actualizar") }
                 OutlinedButton(onClick = {
                     query = ""
                     yearFilter = ""
@@ -507,6 +513,17 @@ private fun DiscoveryCatalogScreen(
                 Text(it.results.size.toString() + " resultados · " +
                     it.providersSearched.size + " fuentes consultadas",
                     color = Color.LightGray, fontSize = 12.sp)
+                if (it.cacheStatus != "NETWORK") {
+                    Text(
+                        when (it.cacheStatus) {
+                            "CACHE" -> "Metadatos guardados · consulta local rápida"
+                            "STALE" -> "Copia local antigua · sin conexión"
+                            else -> "Consulta completada"
+                        },
+                        color = Color(0xFF86EFAC),
+                        fontSize = 11.sp
+                    )
+                }
                 it.results.take(3).forEach { candidate ->
                     if (candidate.rankingReason.isNotBlank()) {
                         Text(
