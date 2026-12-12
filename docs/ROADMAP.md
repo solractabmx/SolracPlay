@@ -185,3 +185,5 @@ The user requested to defer compilation until the project has a fuller feature s
 - Allow transport recovery to restore technical eligibility only when explicit rights status and HTTPS evidence remain complete.
 - Connect verified saved movie sources to Media3 playback; series continue to use per-episode sources.
 - No compilation or device validation performed yet.
+
+- Android versionCode 12 / versionName 0.17.1 after the source eligibility and UI-thread review.
