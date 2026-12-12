@@ -1160,7 +1160,7 @@ private fun DetailScreen(media: MediaItem, preferences: AppPreferences, onBack: 
                         fontSize = 11.sp
                     )
                     Text(
-                        "Abrir registro de ${record.providerName} ↗",
+                        "Abrir registro de Wikidata ↗",
                         color = Accent,
                         modifier = Modifier.clickable {
                             runCatching {
