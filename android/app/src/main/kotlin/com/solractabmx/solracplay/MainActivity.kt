@@ -722,91 +722,85 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
                                                         providerId = media.providerName,
                                                         providerPageUrl = media.providerPageUrl
                                                     )
-                                                    catalog.saveItem(
-                                                        base.copy(
-                                                            kind = MediaKind.SERIES,
-                                                            synopsis = details.show.summary.ifBlank { base.synopsis },
-                                                            year = details.show.premiered.take(4).toIntOrNull() ?: base.year,
-                                                            country = details.show.country.ifBlank { base.country },
-                                                            language = details.show.language.ifBlank { base.language },
-                                                            genres = details.show.genres.ifEmpty { base.genres },
-                                                            posterUrl = details.show.imageUrl ?: base.posterUrl
-                                                        )
+                                                    val updatedItem = base.copy(
+                                                        kind = MediaKind.SERIES,
+                                                        synopsis = details.show.summary.ifBlank { base.synopsis },
+                                                        year = details.show.premiered.take(4).toIntOrNull() ?: base.year,
+                                                        country = details.show.country.ifBlank { base.country },
+                                                        language = details.show.language.ifBlank { base.language },
+                                                        genres = details.show.genres.ifEmpty { base.genres },
+                                                        posterUrl = details.show.imageUrl ?: base.posterUrl
                                                     )
                                                     val seasonIds = linkedMapOf<Int, String>()
-                                                    details.seasons.forEach { season ->
+                                                    val seasonRows = details.seasons.map { season ->
                                                         val seasonId = "tvmaze:season:${season.id}"
                                                         seasonIds[season.number] = seasonId
-                                                        catalog.saveSeason(
-                                                            CatalogSeason(
-                                                                id = seasonId,
-                                                                seriesId = media.id,
-                                                                seasonNumber = season.number,
-                                                                title = season.name,
-                                                                synopsis = season.summary,
-                                                                year = season.premiereDate.take(4).toIntOrNull()
-                                                            )
+                                                        CatalogSeason(
+                                                            id = seasonId,
+                                                            seriesId = media.id,
+                                                            seasonNumber = season.number,
+                                                            title = season.name,
+                                                            synopsis = season.summary,
+                                                            year = season.premiereDate.take(4).toIntOrNull()
                                                         )
-                                                    }
-                                                    val specialEpisodes = details.episodes.filter {
-                                                        it.seasonNumber == 0 && it.seasonNumber !in seasonIds
-                                                    }
-                                                    if (specialEpisodes.isNotEmpty()) {
+                                                    }.toMutableList()
+                                                    if (details.episodes.any {
+                                                            it.seasonNumber == 0 && 0 !in seasonIds
+                                                        }
+                                                    ) {
                                                         val specialId = "tvmaze:season:specials:${candidate.id}"
                                                         seasonIds[0] = specialId
-                                                        catalog.saveSeason(
-                                                            CatalogSeason(
-                                                                id = specialId,
-                                                                seriesId = media.id,
-                                                                seasonNumber = 0,
-                                                                title = "Especiales"
-                                                            )
+                                                        seasonRows += CatalogSeason(
+                                                            id = specialId,
+                                                            seriesId = media.id,
+                                                            seasonNumber = 0,
+                                                            title = "Especiales"
                                                         )
                                                     }
-                                                    var savedEpisodes = 0
-                                                    details.episodes.forEach episodeLoop@ { episode ->
-                                                        val seasonId = seasonIds[episode.seasonNumber] ?: return@episodeLoop
-                                                        catalog.saveEpisode(
-                                                            CatalogEpisode(
-                                                                id = "tvmaze:episode:${episode.id}",
-                                                                seriesId = media.id,
-                                                                seasonId = seasonId,
-                                                                episodeNumber = episode.episodeNumber,
-                                                                title = episode.name,
-                                                                synopsis = episode.summary,
-                                                                durationMinutes = episode.runtimeMinutes,
-                                                                releaseDate = episode.airDate,
-                                                                providerPageUrl = episode.pageUrl
-                                                            )
-                                                        )
-                                                        savedEpisodes++
-                                                    }
-                                                    details.credits.forEachIndexed { index, credit ->
-                                                        catalog.saveCredit(
-                                                            CatalogCredit(
-                                                                id = "${media.id}:tvmaze:${candidate.id}:$index",
-                                                                mediaId = media.id,
-                                                                name = credit.name,
-                                                                role = credit.role,
-                                                                character = credit.character,
-                                                                sortOrder = index
-                                                            )
+                                                    val episodeRows = details.episodes.mapNotNull { episode ->
+                                                        val seasonId = seasonIds[episode.seasonNumber]
+                                                            ?: return@mapNotNull null
+                                                        CatalogEpisode(
+                                                            id = "tvmaze:episode:${episode.id}",
+                                                            seriesId = media.id,
+                                                            seasonId = seasonId,
+                                                            episodeNumber = episode.episodeNumber,
+                                                            title = episode.name,
+                                                            synopsis = episode.summary,
+                                                            durationMinutes = episode.runtimeMinutes,
+                                                            releaseDate = episode.airDate,
+                                                            providerPageUrl = episode.pageUrl
                                                         )
                                                     }
-                                                    catalog.saveMetadataProvenance(
-                                                        CatalogMetadataProvenance(
-                                                            id = "${media.id}:tvmaze:${candidate.id}",
+                                                    val creditRows = details.credits.mapIndexed { index, credit ->
+                                                        CatalogCredit(
+                                                            id = "${media.id}:tvmaze:${candidate.id}:$index",
                                                             mediaId = media.id,
-                                                            providerName = "TVmaze",
-                                                            externalId = candidate.id.toString(),
-                                                            sourceUrl = details.show.pageUrl,
-                                                            licenseName = details.licenseName,
-                                                            licenseUrl = details.licenseUrl,
-                                                            attribution = details.attribution,
-                                                            retrievedAt = System.currentTimeMillis()
+                                                            name = credit.name,
+                                                            role = credit.role,
+                                                            character = credit.character,
+                                                            sortOrder = index
                                                         )
+                                                    }
+                                                    val provenance = CatalogMetadataProvenance(
+                                                        id = "${media.id}:tvmaze:${candidate.id}",
+                                                        mediaId = media.id,
+                                                        providerName = "TVmaze",
+                                                        externalId = candidate.id.toString(),
+                                                        sourceUrl = details.show.pageUrl,
+                                                        licenseName = details.licenseName,
+                                                        licenseUrl = details.licenseUrl,
+                                                        attribution = details.attribution,
+                                                        retrievedAt = System.currentTimeMillis()
                                                     )
-                                                    Pair(details.seasons.size, savedEpisodes)
+                                                    catalog.saveSeriesBundle(
+                                                        updatedItem,
+                                                        seasonRows,
+                                                        episodeRows,
+                                                        creditRows,
+                                                        provenance
+                                                    )
+                                                    Pair(seasonRows.size, episodeRows.size)
                                                 }
                                                 seasons = withContext(kotlinx.coroutines.Dispatchers.IO) {
                                                     catalog.getSeasons(media.id)
