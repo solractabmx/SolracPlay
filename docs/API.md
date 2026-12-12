@@ -28,3 +28,12 @@ La ficha incluye título original, sinopsis, tagline, año/fecha de estreno, cla
 4. Reproducir únicamente una fuente marcada como reproducible y con derechos verificados.
 
 La descarga es secundaria y solo se habilitará cuando la licencia lo permita. Los resultados externos no se deben publicar como reproducibles hasta completar su revisión.
+
+## Descubrimiento en vivo
+- `GET /api/discovery/search?q=big%20buck%20bunny` — consulta Internet Archive, Wikimedia Commons e IPTV-org.
+- `GET /api/discovery/search?q=canal&provider=iptv-org-directory` — consulta la lista IPTV de México.
+- Parámetro opcional `limit`: máximo 50 resultados; por proveedor se limita para proteger las APIs.
+
+La respuesta contiene `results`, `providersSearched` y `warnings`. Cada resultado incluye proveedor, identificador original, título, sinopsis/descrición cuando existe, año, país/idioma cuando están disponibles, imagen, página original, licencia, atribución y estado de derechos.
+
+**Importante:** el endpoint solo descubre metadatos. Los enlaces candidatos IPTV o multimedia no se habilitan para reproducción. Todos los resultados externos empiezan como `REVIEW_REQUIRED` y `playable=false`, incluso cuando el repositorio de software del proveedor tenga una licencia abierta.
