@@ -221,14 +221,16 @@ object TvmazeSeriesProvider {
         return images.optString("medium").ifBlank { images.optString("original") }
     }
 
-    private fun clean(value: String): String =
-        value.replace(Regex("<[^>]*>"), " ")
+    private fun clean(value: String): String {
+        if (value.isBlank() || value == "null") return ""
+        return value.replace(Regex("<[^>]*>"), " ")
             .replace("&nbsp;", " ")
             .replace("&amp;", "&")
             .replace("&#39;", "'")
             .replace("&quot;", "\"")
             .replace(Regex("\\s+"), " ")
             .trim()
+    }
 
     private fun encode(value: String): String =
         URLEncoder.encode(value, Charsets.UTF_8.name())
