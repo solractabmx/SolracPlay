@@ -10,7 +10,7 @@ import android.database.sqlite.SQLiteOpenHelper
  * so catalog schema changes cannot erase a user's personal library.
  */
 class CatalogDatabase private constructor(context: Context) :
-    SQLiteOpenHelper(context.applicationContext, "solracplay_catalog.db", null, 1) {
+    SQLiteOpenHelper(context.applicationContext, "solracplay_catalog.db", null, 2) {
 
     override fun onConfigure(db: SQLiteDatabase) {
         db.setForeignKeyConstraintsEnabled(true)
@@ -97,9 +97,30 @@ class CatalogDatabase private constructor(context: Context) :
         db.execSQL("CREATE INDEX catalog_series_idx ON catalog_seasons(series_id, season_number)")
         db.execSQL("CREATE INDEX catalog_episode_idx ON catalog_episodes(season_id, episode_number)")
         db.execSQL("CREATE INDEX catalog_source_media_idx ON catalog_sources(media_id)")
+        createMetadataProvenanceTable(db)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) createMetadataProvenanceTable(db)
+    }
+
+    private fun createMetadataProvenanceTable(db: SQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS catalog_metadata_provenance (
+                id TEXT PRIMARY KEY,
+                media_id TEXT NOT NULL,
+                provider_name TEXT NOT NULL,
+                external_id TEXT NOT NULL,
+                source_url TEXT NOT NULL,
+                license_name TEXT NOT NULL,
+                license_url TEXT NOT NULL,
+                attribution TEXT NOT NULL,
+                retrieved_at INTEGER NOT NULL,
+                FOREIGN KEY(media_id) REFERENCES catalog_items(id) ON DELETE CASCADE
+            )
+        """.trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS catalog_metadata_media_idx ON catalog_metadata_provenance(media_id)")
+    }
 
     fun saveItem(item: CatalogItem) {
         val values = ContentValues().apply {
@@ -184,6 +205,44 @@ class CatalogDatabase private constructor(context: Context) :
         writableDatabase.insertWithOnConflict(
             "catalog_sources", null, values, SQLiteDatabase.CONFLICT_REPLACE
         )
+    }
+
+    fun saveMetadataProvenance(record: CatalogMetadataProvenance) {
+        val values = ContentValues().apply {
+            put("id", record.id)
+            put("media_id", record.mediaId)
+            put("provider_name", record.providerName)
+            put("external_id", record.externalId)
+            put("source_url", record.sourceUrl)
+            put("license_name", record.licenseName)
+            put("license_url", record.licenseUrl)
+            put("attribution", record.attribution)
+            put("retrieved_at", record.retrievedAt)
+        }
+        writableDatabase.insertWithOnConflict(
+            "catalog_metadata_provenance", null, values, SQLiteDatabase.CONFLICT_REPLACE
+        )
+    }
+
+    fun getMetadataProvenance(mediaId: String): List<CatalogMetadataProvenance> {
+        val result = mutableListOf<CatalogMetadataProvenance>()
+        readableDatabase.query(
+            "catalog_metadata_provenance", null, "media_id=?", arrayOf(mediaId),
+            null, null, "retrieved_at DESC"
+        ).use { cursor ->
+            while (cursor.moveToNext()) result += CatalogMetadataProvenance(
+                id = cursor.getString(cursor.getColumnIndexOrThrow("id")),
+                mediaId = cursor.getString(cursor.getColumnIndexOrThrow("media_id")),
+                providerName = cursor.getString(cursor.getColumnIndexOrThrow("provider_name")),
+                externalId = cursor.getString(cursor.getColumnIndexOrThrow("external_id")),
+                sourceUrl = cursor.getString(cursor.getColumnIndexOrThrow("source_url")),
+                licenseName = cursor.getString(cursor.getColumnIndexOrThrow("license_name")),
+                licenseUrl = cursor.getString(cursor.getColumnIndexOrThrow("license_url")),
+                attribution = cursor.getString(cursor.getColumnIndexOrThrow("attribution")),
+                retrievedAt = cursor.getLong(cursor.getColumnIndexOrThrow("retrieved_at"))
+            )
+        }
+        return result
     }
 
     fun saveCredit(credit: CatalogCredit) {
