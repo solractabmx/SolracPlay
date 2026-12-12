@@ -115,3 +115,9 @@ Estados:
 - `PAUSED`: el proveedor estaba desactivado cuando se solicitó su catálogo.
 
 Estos indicadores no son una prueba de reproducción, no comprueban derechos y no autorizan ningún stream. Un proveedor puede responder correctamente y aun así no tener contenido reproducible.
+
+
+## Selección inteligente de fuentes (0.15.0)
+El orden de descubrimiento combina 85% de relevancia textual y 15% de señal técnica del proveedor. La señal técnica usa la tasa histórica de éxito y la duración de la última respuesta registrada. Se exige una muestra mínima de tres consultas; sin historial suficiente, el proveedor recibe una prioridad neutral para no perjudicar a fuentes nuevas. Los candidatos incluyen `rankingReason` para explicar la coincidencia y el historial utilizado.
+
+La deduplicación entre proveedores usa título normalizado, año de cuatro dígitos y tipo de medio. Si no hay año, se conserva la identidad original del proveedor para no fusionar remakes o ediciones distintas. La selección técnica no verifica licencias ni autoriza reproducción: todos los resultados siguen `REVIEW_REQUIRED` y `playable=false`.
