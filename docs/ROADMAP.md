@@ -187,3 +187,10 @@ The user requested to defer compilation until the project has a fuller feature s
 - No compilation or device validation performed yet.
 
 - Android versionCode 12 / versionName 0.17.1 after the source eligibility and UI-thread review.
+
+
+## 0.17.2 — privacy and metadata persistence fixes
+- Honor recommendation opt-out across all search tabs and stop collecting search terms while disabled.
+- Clearing learned search terms no longer changes the enabled/disabled preference.
+- Upsert episode metadata in place and reconcile removed TVmaze records without deleting source links for unchanged episodes.
+- Android versionCode 13 / versionName 0.17.2. Compilation and device validation remain pending.
