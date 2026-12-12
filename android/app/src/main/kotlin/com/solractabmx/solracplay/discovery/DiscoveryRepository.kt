@@ -23,7 +23,8 @@ data class DiscoveredMedia(
     val licenseUrl: String?,
     val attribution: String?,
     val rightsStatus: String,
-    val playable: Boolean
+    val playable: Boolean,
+    val relevanceScore: Int = 0
 )
 
 data class DiscoveryResult(
@@ -76,8 +77,8 @@ object DiscoveryRepository {
                             year = item.optString("premiered").take(4),
                             language = item.optString("language"),
                             country = item.optString("country"),
-                            posterUrl = item.optString("imageUrl").takeIf { it.startsWith("https://") },
-                            sourcePageUrl = page,
+                            posterUrl = safeHttps(item.optString("imageUrl")),
+                            sourcePageUrl = safeHttps(page),
                             licenseName = "CC BY-SA 4.0",
                             licenseUrl = "https://creativecommons.org/licenses/by-sa/4.0/",
                             attribution = "Datos de TVmaze. Usados bajo CC BY-SA 4.0.",
@@ -88,7 +89,7 @@ object DiscoveryRepository {
                 }
             }
             DiscoveryResult(
-                results = items,
+                results = DiscoveryMatcher.rank(query, items),
                 providersSearched = listOf("tvmaze"),
                 warnings = json.optStringArray("warnings")
             )
@@ -150,15 +151,15 @@ object DiscoveryRepository {
                                 licenseName = item.optString("licenseName", "No especificada"),
                                 licenseUrl = item.optNullableString("licenseUrl"),
                                 attribution = item.optNullableString("attribution"),
-                                rightsStatus = item.optString("rightsStatus", "REVIEW_REQUIRED"),
-                                playable = item.optBoolean("playable", false)
+                                rightsStatus = "REVIEW_REQUIRED",
+                                playable = false
                             )
                         )
                     }
                 }
             }
             DiscoveryResult(
-                results = results,
+                results = DiscoveryMatcher.rank(query, results),
                 providersSearched = json.optStringArray("providersSearched"),
                 warnings = json.optStringArray("warnings")
             )
@@ -167,8 +168,12 @@ object DiscoveryRepository {
         }
     }
 
+    private fun safeHttps(value: String?): String? = value?.trim()?.takeIf {
+        runCatching { URL(it).let { url -> url.protocol.equals("https", true) && url.host.isNotBlank() && url.userInfo == null } }.getOrDefault(false)
+    }
+
     private fun JSONObject.optNullableString(key: String): String? =
-        optString(key).takeIf { it.isNotBlank() && it != "null" }
+        safeHttps(optString(key).takeIf { it.isNotBlank() && it != "null" })
 
     private fun JSONObject.optStringArray(key: String): List<String> {
         val array = optJSONArray(key) ?: return emptyList()
