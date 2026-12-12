@@ -60,6 +60,15 @@
 - Series details show the last watched episode; the home screen adds a Continue Watching shelf for unfinished episodes.
 - Only a source explicitly saved as playable after rights verification can expose an episode player. TVmaze metadata alone never creates a stream.
 
+## Milestone 0.8.0 — next episode and autoplay
+- The series detail screen resolves the ordered episode sequence from saved season and episode numbers.
+- Manual next-episode navigation skips episodes without an individually verified playable source.
+- Media3 reports the end-of-item event to the series detail screen.
+- The existing `autoPlayNext` preference now controls whether the player automatically advances when the current episode ends.
+- When autoplay is disabled, the current player remains ended and the user can still choose the visible next-episode action.
+- Selecting the next episode manually starts that episode immediately; automatic transitions also start playback.
+- No playback URL is derived from TVmaze metadata and no rights state is inferred from episode order.
+
 ## Next implementation
 1. Add candidate validation that compares title and year before recommending a match; keep manual confirmation.
 2. Persist a durable metadata response cache with expiry and explicit refresh.
@@ -71,7 +80,7 @@
 ## Playback milestone
 - Only enable playback for an individually reviewed and compatible source.
 - Prefer direct HTTPS playback through Media3; do not proxy the full video through Ktor.
-- Resume position for series episodes is implemented in 0.7.0; add audio/subtitle selection, playback speed, next-episode navigation/autoplay, and richer error recovery.
+- Resume position for series episodes is implemented in 0.7.0; next-episode navigation and preference-controlled autoplay are implemented in 0.8.0. Add audio/subtitle selection, playback speed, and richer error recovery.
 - Treat external HTML pages as links, not as trusted video streams. Do not execute page scripts or pop-ups inside the player.
 
 ## Experience milestone
