@@ -157,3 +157,13 @@ The user requested to defer compilation until the project has a fuller feature s
 - Expose a short `rankingReason` explanation on each candidate.
 - Force `REVIEW_REQUIRED` and `playable=false` after ranking; provider performance never establishes rights or stream compatibility.
 - Android versionCode 9 / versionName 0.15.0. Compilation and device validation remain deferred.
+
+
+## Milestone 0.16.0 — local metadata cache
+- Add a bounded private SharedPreferences cache for discovery metadata, keyed by discovery type and normalized query.
+- Fresh cache lifetime: 6 hours. Stale fallback lifetime: up to 7 days. Retain at most 40 recent query entries.
+- Normal search reads fresh cache first; the explicit Refresh action bypasses it and requests the network.
+- If refresh/network fails, return a stale cached result with a visible warning when one exists.
+- Cache only catalogue metadata and provenance fields; never store stream URLs or playback authorization.
+- Force cached records to REVIEW_REQUIRED and playable=false.
+- Android versionCode 10 / versionName 0.16.0. Compilation and device validation remain deferred.
