@@ -1,0 +1,111 @@
+package com.solractabmx.solracplay.discovery
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+
+data class DiscoveredMedia(
+    val id: String,
+    val providerName: String,
+    val title: String,
+    val mediaType: String,
+    val synopsis: String,
+    val year: String,
+    val language: String,
+    val country: String,
+    val posterUrl: String?,
+    val sourcePageUrl: String?,
+    val licenseName: String,
+    val licenseUrl: String?,
+    val attribution: String?,
+    val rightsStatus: String,
+    val playable: Boolean
+)
+
+data class DiscoveryResult(
+    val results: List<DiscoveredMedia>,
+    val providersSearched: List<String>,
+    val warnings: List<String>
+)
+
+object DiscoveryRepository {
+    suspend fun search(baseUrl: String, query: String): DiscoveryResult = withContext(Dispatchers.IO) {
+        val normalizedBase = baseUrl.trim().trimEnd('/')
+        require(normalizedBase.startsWith("https://", ignoreCase = true)) {
+            "La dirección del servidor debe comenzar con https://"
+        }
+        require(query.trim().length >= 2) { "Escribe al menos dos caracteres." }
+
+        val encodedQuery = URLEncoder.encode(query.trim(), Charsets.UTF_8.name())
+        val connection = (URL("$normalizedBase/api/discovery/search?q=$encodedQuery&limit=20")
+            .openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 12_000
+            readTimeout = 25_000
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("User-Agent", "SolracPlay-Android/0.2")
+        }
+
+        try {
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            if (status !in 200..299) {
+                val message = runCatching { JSONObject(body).optString("message") }.getOrNull()
+                throw IllegalStateException(message?.takeIf { it.isNotBlank() }
+                    ?: "El servidor respondió HTTP $status.")
+            }
+
+            val json = JSONObject(body)
+            val resultsJson = json.optJSONArray("results")
+            val results = buildList {
+                if (resultsJson != null) {
+                    for (index in 0 until resultsJson.length()) {
+                        val item = resultsJson.optJSONObject(index) ?: continue
+                        add(
+                            DiscoveredMedia(
+                                id = item.optString("id"),
+                                providerName = item.optString("providerName", "Fuente externa"),
+                                title = item.optString("title", "Sin título"),
+                                mediaType = item.optString("mediaType", "video"),
+                                synopsis = item.optString("synopsis"),
+                                year = item.optString("year"),
+                                language = item.optString("language"),
+                                country = item.optString("country"),
+                                posterUrl = item.optNullableString("posterUrl"),
+                                sourcePageUrl = item.optNullableString("sourcePageUrl"),
+                                licenseName = item.optString("licenseName", "No especificada"),
+                                licenseUrl = item.optNullableString("licenseUrl"),
+                                attribution = item.optNullableString("attribution"),
+                                rightsStatus = item.optString("rightsStatus", "REVIEW_REQUIRED"),
+                                playable = item.optBoolean("playable", false)
+                            )
+                        )
+                    }
+                }
+            }
+            DiscoveryResult(
+                results = results,
+                providersSearched = json.optStringArray("providersSearched"),
+                warnings = json.optStringArray("warnings")
+            )
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun JSONObject.optNullableString(key: String): String? =
+        optString(key).takeIf { it.isNotBlank() && it != "null" }
+
+    private fun JSONObject.optStringArray(key: String): List<String> {
+        val array = optJSONArray(key) ?: return emptyList()
+        return buildList {
+            for (index in 0 until array.length()) {
+                array.optString(index).takeIf { it.isNotBlank() }?.let(::add)
+            }
+        }
+    }
+}
