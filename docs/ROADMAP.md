@@ -147,3 +147,13 @@ The user requested to defer compilation until the project has a fuller feature s
 - Disabled TVmaze requests are marked PAUSED, not as connectivity failures.
 - Diagnostics describe metadata catalog requests only; they do not probe playback streams or change rights.
 - Compilation and runtime validation remain deferred to the planned final integration pass.
+
+
+## Milestone 0.15.0 — intelligent source selection
+- Combine text relevance with a conservative provider-quality signal derived from real catalog diagnostics.
+- Require at least three recorded requests before provider history influences ranking; unknown/new providers keep a neutral score.
+- Use success rate and observed response duration as a limited 15% ranking component; text relevance remains 85%.
+- Deduplicate cross-provider candidates by normalized title, four-digit year and media type. When year is absent, retain provider IDs to avoid collapsing remakes or unrelated editions.
+- Expose a short `rankingReason` explanation on each candidate.
+- Force `REVIEW_REQUIRED` and `playable=false` after ranking; provider performance never establishes rights or stream compatibility.
+- Android versionCode 9 / versionName 0.15.0. Compilation and device validation remain deferred.
