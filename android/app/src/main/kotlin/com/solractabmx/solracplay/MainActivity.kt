@@ -491,7 +491,7 @@ private fun DiscoveryCatalogScreen(
             item {
                 Text("CONTINUAR VIENDO", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             }
-            items(watchProgressItems, key = { "watch-\${it.episode.id}" }) { entry ->
+            items(watchProgressItems, key = { "watch-${it.episode.id}" }) { entry ->
                 val percent = (entry.progress.progressFraction * 100f).toInt()
                 TextButton(
                     onClick = { onSelect(entry.series.toMediaItem()) },
@@ -500,7 +500,7 @@ private fun DiscoveryCatalogScreen(
                     Column(Modifier.weight(1f)) {
                         Text(entry.series.title, maxLines = 1, fontWeight = FontWeight.SemiBold)
                         Text(
-                            "T\${entry.episode.seasonId.substringAfterLast(':', "?")} · E\${entry.episode.episodeNumber}: \${entry.episode.title}",
+                            "T${entry.episode.seasonId.substringAfterLast(':', "?")} · E${entry.episode.episodeNumber}: ${entry.episode.title}",
                             maxLines = 1,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
                             fontSize = 11.sp
