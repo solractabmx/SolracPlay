@@ -163,6 +163,11 @@ class CatalogDatabase private constructor(context: Context) :
             RightsStatus.VERIFIED_OPEN_LICENSE,
             RightsStatus.AUTHORIZED_PROVIDER
         )
+        val secureEvidence = source.pageUrl.startsWith("https://", ignoreCase = true) &&
+            source.licenseUrl?.startsWith("https://", ignoreCase = true) == true &&
+            source.streamUrl?.startsWith("https://", ignoreCase = true) == true &&
+            source.checkedAt != null
+        val canPlay = source.playable && rightsVerified && secureEvidence
         val values = ContentValues().apply {
             put("id", source.id)
             put("media_id", source.mediaId)
@@ -174,7 +179,7 @@ class CatalogDatabase private constructor(context: Context) :
             putNullable("attribution", source.attribution)
             put("rights_status", source.rightsStatus.wireValue)
             putNullable("checked_at", source.checkedAt)
-            put("playable", if (source.playable && rightsVerified && !source.streamUrl.isNullOrBlank()) 1 else 0)
+            put("playable", if (canPlay) 1 else 0)
         }
         writableDatabase.insertWithOnConflict(
             "catalog_sources", null, values, SQLiteDatabase.CONFLICT_REPLACE
