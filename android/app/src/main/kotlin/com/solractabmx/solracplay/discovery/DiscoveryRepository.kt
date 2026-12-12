@@ -24,7 +24,8 @@ data class DiscoveredMedia(
     val attribution: String?,
     val rightsStatus: String,
     val playable: Boolean,
-    val relevanceScore: Int = 0
+    val relevanceScore: Int = 0,
+    val rankingReason: String = ""
 )
 
 data class DiscoveryResult(
