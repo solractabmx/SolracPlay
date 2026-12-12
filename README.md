@@ -39,7 +39,7 @@ Internet Archive, Wikimedia Commons y NASA Image and Video Library se consultan 
 - `server/` y `web/` se mantienen como módulos independientes para desarrollo y expansión futura.
 
 ## Estado de desarrollo
-Versión de trabajo: **0.4.0** (integración inicial del catálogo).
+Versión de trabajo: **0.6.0** (integración inicial de series y temporadas).
 
 Implementado en esta etapa:
 - Servidor Ktor local.
@@ -71,3 +71,7 @@ Pendiente:
 
 ## Metadatos enriquecidos (0.5.0)
 La ficha Android puede consultar Wikidata a través del servidor Ktor local. El usuario revisa candidatos y confirma cuál corresponde a la obra antes de guardar título original, año, país, géneros y créditos. La procedencia se conserva en SQLite con entidad externa, URL, licencia CC0 y atribución. Estos datos no habilitan reproducción ni sustituyen la revisión individual de derechos.
+
+
+## Series y episodios (0.6.0)
+Las fichas de series pueden buscar candidatos en TVmaze, mostrar sus datos de identificación y permitir importar la serie elegida. La importación guarda temporadas, episodios numerados, sinopsis, duración, fecha de emisión, reparto y equipo de producción en SQLite. Se conservan IDs externos y procedencia TVmaze bajo CC BY-SA 4.0. Los datos de TVmaze son informativos y no habilitan reproducción.
