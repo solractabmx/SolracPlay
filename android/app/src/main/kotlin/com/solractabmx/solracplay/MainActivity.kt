@@ -356,11 +356,7 @@ private fun DiscoveryCatalogScreen(
         typeMatches && yearMatches && countryMatches
     }.map { it.toMediaItem() }
 
-    val localKind = when (categoryFilter) {
-        "movie" -> MediaKind.MOVIE
-        "series" -> MediaKind.SERIES
-        else -> null
-    }
+    val localKind = if (categoryFilter == "series") MediaKind.SERIES else null
     val localFound = remember(query, categoryFilter, yearFilter, countryFilter, genreFilter, response) {
         catalog.search(
             CatalogFilter(
@@ -369,9 +365,11 @@ private fun DiscoveryCatalogScreen(
                 year = yearFilter.toIntOrNull(),
                 country = countryFilter,
                 genre = genreFilter,
-                limit = 80
+                limit = 120
             )
-        ).map { it.toMediaItem() }
+        ).filter { item ->
+            categoryFilter != "movie" || item.kind in setOf(MediaKind.MOVIE, MediaKind.DOCUMENTARY)
+        }.map { it.toMediaItem() }
     }
     val recommendations = remember(response, query) {
         if (heading == "Descubre" && query.isBlank()) CatalogRepository.recommendations(context, 12)
@@ -416,9 +414,10 @@ private fun DiscoveryCatalogScreen(
                 label = { Text("Género (catálogo guardado)") }
             )
             Spacer(Modifier.height(8.dp))
-            Button(
-                onClick = {
-                    loading = true
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = {
+                        loading = true
                     response = null
                     error = null
                     scope.launch {
@@ -432,9 +431,18 @@ private fun DiscoveryCatalogScreen(
                         }
                     }
                 },
-                enabled = !loading && query.trim().length >= 2,
-                modifier = Modifier.fillMaxWidth()
-            ) { Text(if (loading) "Buscando..." else "Buscar en fuentes abiertas") }
+                    enabled = !loading && query.trim().length >= 2,
+                    modifier = Modifier.weight(1f)
+                ) { Text(if (loading) "Buscando..." else "Buscar") }
+                OutlinedButton(onClick = {
+                    query = ""
+                    yearFilter = ""
+                    countryFilter = ""
+                    genreFilter = ""
+                    response = null
+                    error = null
+                }) { Text("Limpiar") }
+            }
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             response?.let {
