@@ -15,13 +15,22 @@
 - Source records retain license, attribution, review status, and an explicit playable flag. The database refuses to mark a source playable unless it has a verified rights status and a stream URL.
 - NASA Image and Video Library video metadata connector added; its results remain review-only.
 
+## Milestone 0.4.0 — first catalog integration
+- Search results are cached in the normalized local SQLite catalog from an IO coroutine.
+- Home shows continue-exploring entries from local history and locally ranked recommendations based on saved media type/country.
+- Local search supports combined title/synopsis, media kind, year, country, language, and genre filters; provider search remains text-based for now.
+- Poster artwork is rendered with Coil Compose.
+- Detail screen reads saved credits, seasons, episodes, and per-source rights evidence when available.
+- Exact-title and prefix matches are ranked ahead of broad substring matches.
+- Catalog refresh updates parent rows without deleting related seasons, episodes, or credits.
+
 ## Next milestone — catalog integration and enrichment
-1. Connect discovery results to the normalized local catalog and deduplicate by provider ID and canonical title.
-2. Add provider adapters with independent timeouts, rate limits, cache, and provider-specific parsing.
-3. Improve ranking, exact-title matching, alternate titles, and filters from the UI.
-4. Add complete detail views for seasons, episodes, cast, genres, and source evidence.
-5. Add locally generated recommendations from favorites and watch history.
-6. Do not infer episode relationships from title similarity alone.
+1. Enrich provider adapters with real metadata for cast, genres, original titles, country, seasons, and episodes.
+2. Add a metadata provider with a clearly documented API/license policy and caching rules.
+3. Add provider-level pagination, rate limits, cancellation, and deduplication by provider ID.
+4. Add editorial review tools for individual source rights and playback compatibility.
+5. Add richer recommendation signals and user-controlled content preferences.
+6. Populate season/episode relations only from explicit provider identifiers; never infer them from title similarity.
 
 ## Playback milestone
 - Only enable playback for an individually reviewed and compatible source.
