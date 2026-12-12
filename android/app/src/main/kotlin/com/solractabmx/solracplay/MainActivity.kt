@@ -434,36 +434,53 @@ private fun DiscoveryCatalogScreen(
     }.map { it.toMediaItem() }
 
     val localKind = if (categoryFilter == "series") MediaKind.SERIES else null
-    val localFound = remember(query, categoryFilter, yearFilter, countryFilter, genreFilter, response) {
-        catalog.search(
-            CatalogFilter(
-                text = query,
-                kind = localKind,
-                year = yearFilter.toIntOrNull(),
-                country = countryFilter,
-                genre = genreFilter,
-                limit = 120
-            )
-        ).filter { item ->
-            categoryFilter != "movie" || item.kind in setOf(MediaKind.MOVIE, MediaKind.DOCUMENTARY)
-        }.map { it.toMediaItem() }
+    var localFound by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
+    LaunchedEffect(query, categoryFilter, yearFilter, countryFilter, genreFilter, response) {
+        localFound = emptyList()
+        localFound = withContext(kotlinx.coroutines.Dispatchers.IO) {
+            catalog.search(
+                CatalogFilter(
+                    text = query,
+                    kind = localKind,
+                    year = yearFilter.toIntOrNull(),
+                    country = countryFilter,
+                    genre = genreFilter,
+                    limit = 120
+                )
+            ).filter { item ->
+                categoryFilter != "movie" || item.kind in setOf(MediaKind.MOVIE, MediaKind.DOCUMENTARY)
+            }.map { it.toMediaItem() }
+        }
     }
-    val recommendationEntries = remember(response, query, recommendationsEnabled) {
-        if (heading == "Descubre" && query.isBlank()) CatalogRepository.recommendations(context, 12, recommendationsEnabled)
-        else emptyList()
+
+    var recommendationEntries by remember { mutableStateOf<List<com.solractabmx.solracplay.catalog.RecommendationEntry>>(emptyList()) }
+    LaunchedEffect(response, query, recommendationsEnabled, heading) {
+        recommendationEntries = emptyList()
+        if (heading == "Descubre" && query.isBlank() && response == null) {
+            recommendationEntries = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                CatalogRepository.recommendations(context, 12, recommendationsEnabled)
+            }
+        }
     }
     val recommendationReasons = remember(recommendationEntries) {
         recommendationEntries.associate { it.item.id to it.reason }
     }
     val recommendations = recommendationEntries.map { it.item.toMediaItem() }
-    val continueItems = remember(response, query) {
-        if (heading == "Descubre" && query.isBlank()) CatalogRepository.continueExploring(context, 8)
-            .map { it.toMediaItem() } else emptyList()
+    var continueItems by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
+    var watchProgressItems by remember {
+        mutableStateOf<List<com.solractabmx.solracplay.catalog.ContinueWatchingEntry>>(emptyList())
     }
-    val watchProgressItems = remember(response, query) {
-        if (heading == "Descubre" && query.isBlank()) {
-            CatalogRepository.continueWatching(context, 8)
-        } else emptyList()
+    LaunchedEffect(response, query, heading) {
+        continueItems = emptyList()
+        watchProgressItems = emptyList()
+        if (heading == "Descubre" && query.isBlank() && response == null) {
+            val shelves = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                CatalogRepository.continueExploring(context, 8).map { it.toMediaItem() } to
+                    CatalogRepository.continueWatching(context, 8)
+            }
+            continueItems = shelves.first
+            watchProgressItems = shelves.second
+        }
     }
     val displayed = if (heading == "Descubre" && query.isBlank() && response == null) {
         recommendations.distinctBy { it.id }.take(12)
