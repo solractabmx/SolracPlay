@@ -566,6 +566,46 @@ class CatalogDatabase private constructor(context: Context) :
         return result
     }
 
+    /**
+     * Refreshes transport health without ever granting rights. A failed check
+     * disables playback immediately; a successful check only preserves a
+     * previously enabled source when its legal evidence remains complete.
+     */
+    fun updateSourceHealth(sourceId: String, episodeSource: Boolean, transportHealthy: Boolean) {
+        val current = if (episodeSource) {
+            val episodeId = readableDatabase.query(
+                "catalog_episode_sources", arrayOf("episode_id"),
+                "id=?", arrayOf(sourceId), null, null, null, "1"
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+            episodeId?.let { getEpisodeSources(it).firstOrNull { source -> source.id == sourceId } }
+        } else {
+            val mediaId = readableDatabase.query(
+                "catalog_sources", arrayOf("media_id"),
+                "id=?", arrayOf(sourceId), null, null, null, "1"
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+            mediaId?.let { getSources(it).firstOrNull { source -> source.id == sourceId } }
+        } ?: return
+
+        val rightsVerified = current.rightsStatus in setOf(
+            RightsStatus.VERIFIED_PUBLIC_DOMAIN,
+            RightsStatus.VERIFIED_OPEN_LICENSE,
+            RightsStatus.AUTHORIZED_PROVIDER
+        )
+        val evidenceComplete = current.pageUrl.startsWith("https://", true) &&
+            current.licenseUrl?.startsWith("https://", true) == true &&
+            current.streamUrl?.startsWith("https://", true) == true &&
+            current.licenseName.isNotBlank()
+        val keepPlayable = current.playable && transportHealthy && rightsVerified && evidenceComplete
+        val values = ContentValues().apply {
+            put("checked_at", System.currentTimeMillis())
+            put("playable", if (keepPlayable) 1 else 0)
+        }
+        writableDatabase.update(
+            if (episodeSource) "catalog_episode_sources" else "catalog_sources",
+            values, "id=?", arrayOf(sourceId)
+        )
+    }
+
     /** Returns the locally indexed catalog entries for the source manager. */
     fun getAllItems(): List<CatalogItem> = search(CatalogFilter(limit = 500))
 
