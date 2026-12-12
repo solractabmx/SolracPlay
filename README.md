@@ -150,3 +150,10 @@ El Centro de proveedores registra las consultas reales de catálogo: estado, lat
 - Interruptor para desactivar la personalización y acción para borrar el aprendizaje de búsquedas.
 - La puntuación solo ordena metadatos: no altera derechos, licencias, estado ONLINE ni elegibilidad de reproducción.
 - Android versionCode 11 / versionName 0.17.0. Compilación y validación en dispositivo siguen pendientes.
+
+
+## Correcciones de revisión 0.17.1
+- Las lecturas de catálogo, recomendaciones e historiales de Inicio se ejecutan fuera del hilo de interfaz.
+- La reproducción de películas puede usar una fuente guardada únicamente si tiene derechos verificados, evidencia HTTPS completa y estado de transporte ONLINE.
+- Las fuentes de episodios fuera de línea ya no aparecen como candidatas para el avance automático.
+- Una fuente que vuelve a estar accesible puede recuperar la elegibilidad técnica solo si conserva derechos verificados y evidencia legal completa; la comprobación de conectividad nunca concede derechos.
