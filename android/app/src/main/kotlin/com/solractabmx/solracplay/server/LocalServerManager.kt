@@ -82,7 +82,7 @@ object LocalServerManager {
                     }.getOrElse { error ->
                         JSONObject()
                             .put("provider", "TVmaze")
-                            .put("show", JSONObject())
+                            .put("show", JSONObject.NULL)
                             .put("seasons", JSONArray())
                             .put("episodes", JSONArray())
                             .put("cast", JSONArray())
