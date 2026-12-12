@@ -1,8 +1,9 @@
-# SolracPlay — fuentes abiertas y política de derechos
+# SolracPlay — fuentes abiertas y política de reproducción
 
 ## Objetivo
+SolracPlay es una plataforma gratuita enfocada en **ver contenido en línea**. No requiere suscripciones, membresías ni pagos para reproducir. Los adaptadores descubren y normalizan contenido desde distintos catálogos, pero descubrir un enlace público no significa que el canal o video esté autorizado para retransmisión.
 
-SolracPlay usa adaptadores independientes para descubrir contenido de distintos catálogos y normalizarlo en un único modelo. Descubrir un enlace público no significa que el canal o video esté autorizado para retransmisión, descarga, alojamiento o uso comercial.
+La descarga es secundaria y solo podrá habilitarse cuando los derechos del elemento permitan expresamente descargarlo.
 
 ## Fuentes iniciales para investigar e integrar
 
@@ -15,7 +16,6 @@ SolracPlay usa adaptadores independientes para descubrir contenido de distintos 
 | Fuentes propias | Biblioteca del usuario/editor | Contenido propio o licenciado | Requerir declaración y evidencia de autorización |
 
 ## Directorios oficiales
-
 - IPTV-org: https://github.com/iptv-org/iptv
 - Playlist IPTV-org: https://iptv-org.github.io/iptv/index.m3u
 - Internet Archive Moving Images: https://archive.org/details/movies
@@ -26,7 +26,6 @@ SolracPlay usa adaptadores independientes para descubrir contenido de distintos 
 - NASA Media API: https://images-api.nasa.gov/
 
 ## Estados de derechos
-
 - `VERIFIED_PUBLIC_DOMAIN`: dominio público verificado para el territorio previsto.
 - `VERIFIED_OPEN_LICENSE`: licencia abierta identificada y compatible con el uso previsto.
 - `AUTHORIZED_PROVIDER`: permiso o contrato documentado con el proveedor.
@@ -34,20 +33,20 @@ SolracPlay usa adaptadores independientes para descubrir contenido de distintos 
 - `REJECTED`: fuente retirada o no apta.
 
 ## Reglas de publicación
-
 1. Guardar el proveedor y el identificador original del elemento.
 2. Conservar página de origen, autor, licencia, versión de licencia y atribución.
 3. No convertir un resultado de búsqueda en una fuente reproducible sin revisión.
-4. Mostrar por separado “gratis para ver”, “licencia abierta” y “autorizado para retransmitir”.
-5. Para Creative Commons, respetar condiciones como BY, SA, NC y ND; NC impide usos comerciales y ND restringe obras adaptadas.
+4. Distinguir “gratuito para ver”, “licencia abierta” y “autorizado para retransmitir”.
+5. Respetar condiciones Creative Commons como BY, SA, NC y ND.
 6. Para IPTV, comprobar que la emisora publica oficialmente el stream o concede permiso para su redistribución.
 7. Desactivar enlaces caídos, redirigidos a dominios inesperados o con metadatos de derechos insuficientes.
-8. No hacer proxy ni almacenar videos de terceros sin permiso.
+8. Priorizar enlaces de reproducción oficiales o autorizados; no hacer proxy ni alojar videos de terceros sin permiso.
+9. No exigir suscripción, pago o membresía para acceder al contenido aprobado.
 
 ## Próximas implementaciones
-
 - Adaptador IPTV M3U + EPG con importación en cuarentena.
 - Adaptador Internet Archive con Advanced Search y metadatos de derechos por ítem.
 - Adaptador Wikimedia Commons con metadatos de licencia y atribución.
 - Adaptador NASA con búsqueda de colecciones audiovisuales.
+- Reproductor web HLS y reproducción continua.
 - Panel editorial para revisar, aprobar, suspender y auditar fuentes.
