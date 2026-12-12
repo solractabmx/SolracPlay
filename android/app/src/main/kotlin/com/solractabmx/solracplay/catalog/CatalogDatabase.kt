@@ -10,7 +10,7 @@ import android.database.sqlite.SQLiteOpenHelper
  * so catalog schema changes cannot erase a user's personal library.
  */
 class CatalogDatabase private constructor(context: Context) :
-    SQLiteOpenHelper(context.applicationContext, "solracplay_catalog.db", null, 4) {
+    SQLiteOpenHelper(context.applicationContext, "solracplay_catalog.db", null, 5) {
 
     override fun onConfigure(db: SQLiteDatabase) {
         db.setForeignKeyConstraintsEnabled(true)
@@ -100,12 +100,19 @@ class CatalogDatabase private constructor(context: Context) :
         createMetadataProvenanceTable(db)
         createEpisodeProgressTable(db)
         createEpisodeSourcesTable(db)
+        addSourceTransportStatus(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createMetadataProvenanceTable(db)
         if (oldVersion < 3) createEpisodeProgressTable(db)
         if (oldVersion < 4) createEpisodeSourcesTable(db)
+        if (oldVersion < 5) addSourceTransportStatus(db)
+    }
+
+    private fun addSourceTransportStatus(db: SQLiteDatabase) {
+        db.execSQL("ALTER TABLE catalog_sources ADD COLUMN transport_status TEXT NOT NULL DEFAULT 'UNKNOWN'")
+        db.execSQL("ALTER TABLE catalog_episode_sources ADD COLUMN transport_status TEXT NOT NULL DEFAULT 'UNKNOWN'")
     }
 
     private fun createEpisodeSourcesTable(db: SQLiteDatabase) {
@@ -242,6 +249,7 @@ class CatalogDatabase private constructor(context: Context) :
             put("rights_status", source.rightsStatus.wireValue)
             putNullable("checked_at", source.checkedAt)
             put("playable", if (canPlay) 1 else 0)
+            put("transport_status", if (source.checkedAt != null) "ONLINE" else source.transportStatus)
         }
         writableDatabase.insertWithOnConflict(
             "catalog_sources", null, values, SQLiteDatabase.CONFLICT_REPLACE
@@ -510,6 +518,7 @@ class CatalogDatabase private constructor(context: Context) :
             put("rights_status", source.rightsStatus.wireValue)
             putNullable("checked_at", source.checkedAt)
             put("playable", if (source.playable && rightsVerified && secureEvidence) 1 else 0)
+            put("transport_status", if (source.checkedAt != null) "ONLINE" else source.transportStatus)
         }
         writableDatabase.insertWithOnConflict(
             "catalog_episode_sources", null, values, SQLiteDatabase.CONFLICT_REPLACE
@@ -535,7 +544,8 @@ class CatalogDatabase private constructor(context: Context) :
                     RightsStatus.valueOf(cursor.getString(cursor.getColumnIndexOrThrow("rights_status")))
                 }.getOrDefault(RightsStatus.REVIEW_REQUIRED),
                 checkedAt = cursor.getNullableLong("checked_at"),
-                playable = cursor.getInt(cursor.getColumnIndexOrThrow("playable")) == 1
+                playable = cursor.getInt(cursor.getColumnIndexOrThrow("playable")) == 1,
+                transportStatus = cursor.getString(cursor.getColumnIndexOrThrow("transport_status"))
             )
         }
         return result
@@ -599,6 +609,7 @@ class CatalogDatabase private constructor(context: Context) :
         val values = ContentValues().apply {
             put("checked_at", System.currentTimeMillis())
             put("playable", if (keepPlayable) 1 else 0)
+            put("transport_status", if (transportHealthy) "ONLINE" else "OFFLINE")
         }
         writableDatabase.update(
             if (episodeSource) "catalog_episode_sources" else "catalog_sources",
