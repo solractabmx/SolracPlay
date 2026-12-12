@@ -177,3 +177,11 @@ The user requested to defer compilation until the project has a fuller feature s
 - Add local opt-out and a control to clear learned search terms. Existing favorites/history are never deleted by this action.
 - Recommendation ranking never changes rights status, license evidence, source health, or playback eligibility.
 - Android versionCode 11 / versionName 0.17.0. Compilation and device validation remain deferred.
+
+
+## 0.17.1 — revisión de reproducción y rendimiento
+- Move catalogue search, recommendation ranking, and home history shelves off the Compose UI thread.
+- Enforce ONLINE transport status in both movie and episode playback eligibility.
+- Allow transport recovery to restore technical eligibility only when explicit rights status and HTTPS evidence remain complete.
+- Connect verified saved movie sources to Media3 playback; series continue to use per-episode sources.
+- No compilation or device validation performed yet.
