@@ -112,7 +112,6 @@ object LocalServerManager {
                     val query = call.request.queryParameters["q"].orEmpty()
                     val requested = call.request.queryParameters["limit"]?.toIntOrNull() ?: 5
                     val diagnosticStarted = android.os.SystemClock.elapsedRealtime()
-                    val diagnosticStarted = android.os.SystemClock.elapsedRealtime()
                     val response = if (!SourceProviderSettings.isEnabled("tvmaze")) {
                         JSONObject().put("provider", "TVmaze").put("results", JSONArray())
                             .put("warnings", JSONArray().put("TVmaze está pausado en el Centro de proveedores."))
@@ -127,7 +126,7 @@ object LocalServerManager {
                     val parsedCount = runCatching { JSONObject(response).optJSONArray("results")?.length() ?: 0 }.getOrDefault(0)
                     val warningCount = runCatching { JSONObject(response).optJSONArray("warnings")?.length() ?: 0 }.getOrDefault(0)
                     if (!SourceProviderSettings.isEnabled("tvmaze")) {
-                        SourceProviderDiagnostics.recordFailure("tvmaze", android.os.SystemClock.elapsedRealtime() - diagnosticStarted, "Proveedor desactivado por el usuario.")
+                        SourceProviderDiagnostics.recordSkipped("tvmaze", android.os.SystemClock.elapsedRealtime() - diagnosticStarted, "Proveedor desactivado por el usuario.")
                     } else if (warningCount > 0) {
                         SourceProviderDiagnostics.recordFailure("tvmaze", android.os.SystemClock.elapsedRealtime() - diagnosticStarted, "TVmaze devolvió advertencias durante la búsqueda.")
                     } else {
@@ -137,6 +136,7 @@ object LocalServerManager {
                 }
                 get("/api/series/details") {
                     val id = call.request.queryParameters["id"]?.toIntOrNull() ?: -1
+                    val diagnosticStarted = android.os.SystemClock.elapsedRealtime()
                     val response = if (!SourceProviderSettings.isEnabled("tvmaze")) {
                         JSONObject().put("provider", "TVmaze").put("show", JSONObject.NULL)
                             .put("seasons", JSONArray()).put("episodes", JSONArray())
