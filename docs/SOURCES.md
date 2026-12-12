@@ -83,3 +83,7 @@ Si cualquiera de estos requisitos falta, la fuente se guarda bloqueada. Los enla
 - Una comprobación correcta nunca promueve una fuente pendiente: el estado de derechos y la habilitación previa se mantienen como requisito independiente.
 - Cualquier fuente que no tenga estado de derechos verificado se muestra solo como enlace externo a su página de origen y, si existe, al enlace directo. No se carga dentro de Media3 ni en un WebView.
 - Abrir un enlace externo queda a decisión del usuario y usa el manejador de enlaces del sistema; SolracPlay no reproduce esa fuente dentro de su reproductor.
+
+
+## Motor de descubrimiento y relevancia (0.11.0)
+La búsqueda Android consulta el API Ktor local, normaliza los resultados y los ordena por coincidencia textual con el título y la sinopsis. La puntuación solo mide relevancia de búsqueda: no es una calificación de calidad, legitimidad ni autorización. Se eliminan IDs duplicados dentro de una respuesta y se conserva el candidato con mejor puntuación. La capa Android fuerza `REVIEW_REQUIRED` y `playable=false` para resultados recibidos de la API, de modo que una respuesta remota no pueda habilitar reproducción por sí sola. Las URLs de página y póster externas se aceptan únicamente si son HTTPS y no incluyen credenciales. Las coincidencias siguen requiriendo revisión individual de derechos y comprobación técnica antes de cualquier reproducción.
