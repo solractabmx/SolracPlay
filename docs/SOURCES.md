@@ -123,3 +123,7 @@ El orden de descubrimiento combina 85% de relevancia textual y 15% de señal té
 La deduplicación entre proveedores usa título normalizado, año de cuatro dígitos y tipo de medio. Si no hay año, se conserva la identidad original del proveedor para no fusionar remakes o ediciones distintas. La selección técnica no verifica licencias ni autoriza reproducción: todos los resultados siguen `REVIEW_REQUIRED` y `playable=false`.
 
 Las consultas marcadas `PAUSED` no incrementan el tamaño de muestra ni se cuentan como fallos en la tasa de éxito del proveedor. Así, desactivar temporalmente una fuente no deteriora artificialmente su puntuación cuando vuelva a habilitarse.
+
+
+## Caché local de metadatos (0.16.0)
+La caché privada del dispositivo conserva resultados de búsqueda por tipo y consulta. La vigencia fresca es de 6 horas; las copias se pueden recuperar como respaldo hasta 7 días. Se limita a 40 consultas recientes y elimina entradas caducadas. El botón Actualizar omite la caché fresca y consulta la red; si falla la conexión, se puede mostrar una copia anterior con advertencia. Solo se guardan metadatos descriptivos y de procedencia: nunca direcciones de stream ni autorización de reproducción. Al reconstruir resultados, el estado se fuerza a REVIEW_REQUIRED y playable=false.
