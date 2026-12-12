@@ -163,6 +163,12 @@ fun Application.module() {
         }
         get("/api/categories") { call.respond(categories) }
         get("/api/sources") { call.respond(SourceRegistry.sources) }
+        get("/api/discovery/search") {
+            val query = call.request.queryParameters["q"].orEmpty()
+            val provider = call.request.queryParameters["provider"]
+            val limit = call.request.queryParameters["limit"]?.toIntOrNull()?.coerceIn(1, 50) ?: 15
+            call.respond(SourceDiscoveryService.search(query, provider, limit))
+        }
         get("/api/live") {
             call.respond(liveChannels.filter { it.rightsVerified && !it.streamUrl.isNullOrBlank() })
         }
