@@ -1,5 +1,7 @@
 package com.solractabmx.solracplay
 
+import com.solractabmx.solracplay.sources.SourceRegistry
+
 import io.ktor.server.application.*
 import io.ktor.server.plugins.contentnegotiation.*
 import io.ktor.serialization.kotlinx.json.*
@@ -114,6 +116,7 @@ fun Application.module() {
             else call.respond(item)
         }
         get("/api/categories") { call.respond(categories) }
+        get("/api/sources") { call.respond(SourceRegistry.sources) }
         get("/api/live") {
             call.respond(liveChannels.filter { it.rightsVerified && !it.streamUrl.isNullOrBlank() })
         }
