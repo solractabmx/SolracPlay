@@ -71,8 +71,8 @@ Pendiente:
 - Vistas completas y gestión del historial/favoritos.
 - Ampliar la cobertura de series y episodios con más proveedores y paginación; TVmaze ya aporta temporadas, episodios, sinopsis, duración, fechas y créditos.
 - Recomendaciones, filtros y novedades.
-- Verificación de derechos por elemento y fuentes reproducibles.
-- Reproductor conectado a fuentes verificadas y preferencias de subtítulos/audio.
+- Herramientas editoriales para registrar y revisar fuentes autorizadas de cada episodio y película; el control de derechos ya bloquea fuentes incompletas.
+- Ampliar la reproducción a películas y documentales, además de completar las preferencias de subtítulos/audio.
 
 **La compilación y las pruebas en dispositivo se harán cuando completemos la arquitectura y los módulos principales, como se acordó. Esta versión aún no ha sido compilada ni validada en dispositivo.**
 
