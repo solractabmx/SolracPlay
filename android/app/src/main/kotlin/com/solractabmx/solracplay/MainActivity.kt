@@ -31,6 +31,7 @@ import com.solractabmx.solracplay.catalog.CatalogEpisode
 import com.solractabmx.solracplay.catalog.CatalogFilter
 import com.solractabmx.solracplay.catalog.CatalogItem
 import com.solractabmx.solracplay.catalog.CatalogRepository
+import com.solractabmx.solracplay.catalog.EpisodePlaybackProgress
 import com.solractabmx.solracplay.catalog.MediaKind
 import com.solractabmx.solracplay.settings.AppPreferences
 import com.solractabmx.solracplay.settings.PreferencesStore
@@ -388,6 +389,11 @@ private fun DiscoveryCatalogScreen(
         if (heading == "Descubre" && query.isBlank()) CatalogRepository.continueExploring(context, 8)
             .map { it.toMediaItem() } else emptyList()
     }
+    val watchProgressItems = remember(response, query) {
+        if (heading == "Descubre" && query.isBlank()) {
+            CatalogRepository.continueWatching(context, 8)
+        } else emptyList()
+    }
     val displayed = if (heading == "Descubre" && query.isBlank() && response == null) {
         recommendations.distinctBy { it.id }.take(12)
     } else {
@@ -480,6 +486,29 @@ private fun DiscoveryCatalogScreen(
                 else "Selecciona un resultado para consultar su ficha, procedencia y licencia.",
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f), fontSize = 12.sp
             )
+        }
+        if (watchProgressItems.isNotEmpty()) {
+            item {
+                Text("CONTINUAR VIENDO", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            }
+            items(watchProgressItems, key = { "watch-\${it.episode.id}" }) { entry ->
+                val percent = (entry.progress.progressFraction * 100f).toInt()
+                TextButton(
+                    onClick = { onSelect(entry.series.toMediaItem()) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(entry.series.title, maxLines = 1, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "T\${entry.episode.seasonId.substringAfterLast(':', "?")} · E\${entry.episode.episodeNumber}: \${entry.episode.title}",
+                            maxLines = 1,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                            fontSize = 11.sp
+                        )
+                    }
+                    Text("$" + percent + "% · Retomar", color = Accent, fontSize = 11.sp)
+                }
+            }
         }
         if (continueItems.isNotEmpty()) {
             item {
@@ -610,6 +639,12 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
     var seriesImportingId by remember(media.id) { mutableStateOf<Int?>(null) }
     var seriesError by remember(media.id) { mutableStateOf<String?>(null) }
     var seriesImportMessage by remember(media.id) { mutableStateOf<String?>(null) }
+    var episodeProgress by remember(media.id) {
+        mutableStateOf(catalog.getSeriesProgress(media.id).associateBy { it.episodeId })
+    }
+    val rememberPlaybackPosition = remember(media.id) {
+        PreferencesStore.load(context).rememberPosition
+    }
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1018,10 +1053,25 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
                         Column(Modifier.fillMaxWidth().padding(12.dp)) {
                             Text(season.title.ifBlank { "Temporada ${season.seasonNumber}" }, fontWeight = FontWeight.Bold)
                             catalog.getEpisodes(season.id).forEach { episode ->
+                                val savedProgress = episodeProgress[episode.id]
+                                val episodeSources = catalog.getSources(episode.id)
+                                val playableEpisodeSource = episodeSources.firstOrNull { source ->
+                                    source.playable &&
+                                        source.rightsStatus in setOf(
+                                            com.solractabmx.solracplay.catalog.RightsStatus.VERIFIED_PUBLIC_DOMAIN,
+                                            com.solractabmx.solracplay.catalog.RightsStatus.VERIFIED_OPEN_LICENSE,
+                                            com.solractabmx.solracplay.catalog.RightsStatus.AUTHORIZED_PROVIDER
+                                        ) &&
+                                        source.pageUrl.startsWith("https://", ignoreCase = true) &&
+                                        source.licenseUrl?.startsWith("https://", ignoreCase = true) == true &&
+                                        source.streamUrl?.startsWith("https://", ignoreCase = true) == true &&
+                                        source.checkedAt != null
+                                }
                                 Text(
                                     "${episode.episodeNumber}. ${episode.title}",
                                     Modifier.fillMaxWidth().padding(vertical = 5.dp),
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = FontWeight.SemiBold
                                 )
                                 val episodeFacts = listOfNotNull(
                                     episode.releaseDate.takeIf { !it.isNullOrBlank() },
@@ -1033,6 +1083,70 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
                                 if (episode.synopsis.isNotBlank()) {
                                     Text(episode.synopsis, fontSize = 12.sp,
                                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
+                                }
+                                if (savedProgress != null) {
+                                    val percent = (savedProgress.progressFraction * 100f).toInt()
+                                    Text(
+                                        if (savedProgress.completed) "Visto · 100%"
+                                        else "Progreso guardado · $percent%",
+                                        color = if (savedProgress.completed) Color(0xFF4ADE80) else Accent,
+                                        fontSize = 11.sp
+                                    )
+                                } else {
+                                    Text("Sin progreso registrado", color = Color.LightGray, fontSize = 11.sp)
+                                }
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    TextButton(onClick = {
+                                        val duration = (episode.durationMinutes?.toLong() ?: 0L) * 60_000L
+                                        val completed = savedProgress?.completed != true
+                                        val updated = EpisodePlaybackProgress(
+                                            episodeId = episode.id,
+                                            seriesId = media.id,
+                                            positionMs = if (completed && duration > 0L) duration else 0L,
+                                            durationMs = duration,
+                                            completed = completed
+                                        )
+                                        scope.launch {
+                                            withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                                catalog.saveEpisodeProgress(updated)
+                                            }
+                                            episodeProgress = episodeProgress + (episode.id to updated)
+                                        }
+                                    }) {
+                                        Text(if (savedProgress?.completed == true) "Marcar pendiente" else "Marcar visto")
+                                    }
+                                    if (savedProgress != null) {
+                                        TextButton(onClick = {
+                                            scope.launch {
+                                                withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                                    catalog.clearEpisodeProgress(episode.id)
+                                                }
+                                                episodeProgress = episodeProgress - episode.id
+                                            }
+                                        }) { Text("Reiniciar") }
+                                    }
+                                }
+                                if (playableEpisodeSource != null) {
+                                    Media3Player(
+                                        sourceUrl = playableEpisodeSource.streamUrl!!,
+                                        title = episode.title,
+                                        modifier = Modifier.fillMaxWidth().height(210.dp),
+                                        progressSeriesId = media.id,
+                                        progressEpisodeId = episode.id,
+                                        rememberPosition = rememberPlaybackPosition,
+                                        onProgressSaved = { updated ->
+                                            episodeProgress = episodeProgress + (episode.id to updated)
+                                        }
+                                    )
+                                } else {
+                                    Text(
+                                        "Sin fuente HTTPS autorizada para reproducir este episodio.",
+                                        color = Color.LightGray,
+                                        fontSize = 11.sp
+                                    )
                                 }
                                 episode.providerPageUrl?.takeIf { it.startsWith("https://") }?.let { episodeUrl ->
                                     Text(
