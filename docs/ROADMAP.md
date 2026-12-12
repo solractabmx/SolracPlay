@@ -69,6 +69,17 @@
 - Selecting the next episode manually starts that episode immediately; automatic transitions also start playback.
 - No playback URL is derived from TVmaze metadata and no rights state is inferred from episode order.
 
+## Milestone 0.9.0 — audiovisual source manager
+- Added a local source-management screen under More → Audiovisual sources.
+- Register a source against a movie/catalog item or an individual TV episode.
+- Store provider, source page, direct stream URL, license name and URL, attribution, rights status and technical check timestamp.
+- Add bounded HTTPS compatibility check using HEAD, with a one-byte range GET fallback only when HEAD is unsupported.
+- Reject redirects and non-audiovisual MIME responses; never execute external HTML pages.
+- A technical pass does not establish rights. Playback remains disabled unless rights status is manually marked as verified and all HTTPS evidence fields are present.
+- Existing SQLite schema v4 already contains separate source tables for movies/catalog items and episodes; no destructive migration was needed.
+- Source records can be removed from the local manager.
+- No build or device tests have been run; compilation remains deferred as requested.
+
 ## Next implementation
 1. Add candidate validation that compares title and year before recommending a match; keep manual confirmation.
 2. Persist a durable metadata response cache with expiry and explicit refresh.
