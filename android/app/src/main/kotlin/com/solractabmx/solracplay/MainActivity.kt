@@ -115,10 +115,14 @@ fun SolracPlayApp() {
                                 LocalLibraryDatabase.get(context).recordHistory(media.id, media.title, media.category, media.year, media.providerPageUrl)
                                 selected = media
                             }
-                            "Más" -> MoreScreen(preferences) { updated ->
-                                preferences = updated
-                                PreferencesStore.save(context, updated)
-                            }
+                            "Más" -> MoreScreen(
+                                preferences = preferences,
+                                onPreferencesChange = { updated ->
+                                    preferences = updated
+                                    PreferencesStore.save(context, updated)
+                                },
+                                onOpenMedia = { selected = it }
+                            )
                             else -> DiscoveryCatalogScreen("Descubre", null) { media ->
                                 LocalLibraryDatabase.get(context).recordHistory(media.id, media.title, media.category, media.year, media.providerPageUrl)
                                 selected = media
@@ -147,8 +151,14 @@ fun SolracPlayApp() {
 @Composable
 private fun MoreScreen(
     preferences: AppPreferences,
-    onPreferencesChange: (AppPreferences) -> Unit
+    onPreferencesChange: (AppPreferences) -> Unit,
+    onOpenMedia: (MediaItem) -> Unit
 ) {
+    val context = LocalContext.current
+    val db = remember { LocalLibraryDatabase.get(context) }
+    var history by remember { mutableStateOf(db.getHistory(100)) }
+    var favorites by remember { mutableStateOf(db.getFavorites()) }
+
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -198,27 +208,67 @@ private fun MoreScreen(
             }
         }
         item {
+            SettingsSection("CONTINUAR EXPLORANDO") {
+                MetadataRow("Historial", history.size.toString() + " elementos")
+                if (history.isEmpty()) Text("Todavía no has abierto ninguna ficha.")
+                history.take(10).forEach { entry ->
+                    TextButton(
+                        onClick = {
+                            onOpenMedia(MediaItem(
+                                entry.mediaId, entry.title, entry.category, entry.year,
+                                "Elemento guardado en tu historial.",
+                                "Consulta nuevamente las fuentes para obtener la información disponible.",
+                                providerPageUrl = entry.sourceUrl
+                            ))
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(entry.title + " · " + entry.year, modifier = Modifier.weight(1f))
+                        Text("Abrir")
+                    }
+                }
+                if (history.isNotEmpty()) {
+                    TextButton(onClick = {
+                        db.clearHistory()
+                        history = emptyList()
+                    }) { Text("Borrar historial") }
+                }
+            }
+        }
+        item {
+            SettingsSection("MIS FAVORITOS") {
+                MetadataRow("Guardados", favorites.size.toString())
+                if (favorites.isEmpty()) Text("Guarda títulos desde sus fichas para verlos aquí.")
+                favorites.forEach { entry ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        TextButton(
+                            onClick = {
+                                onOpenMedia(MediaItem(
+                                    entry.mediaId, entry.title, entry.category, entry.year,
+                                    "Elemento guardado en tus favoritos.",
+                                    "Consulta nuevamente las fuentes para obtener la información disponible.",
+                                    providerPageUrl = entry.sourceUrl
+                                ))
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) { Text(entry.title + " · " + entry.year) }
+                        TextButton(onClick = {
+                            db.removeFavorite(entry.mediaId)
+                            favorites = db.getFavorites()
+                        }) { Text("Quitar") }
+                    }
+                }
+            }
+        }
+        item {
             SettingsSection("ALMACENAMIENTO LOCAL") {
-                val context = LocalContext.current
-                val db = remember { LocalLibraryDatabase.get(context) }
-                val history = remember { db.getHistory(100) }
-                val favorites = remember { db.getFavorites() }
-                MetadataRow("Elementos en historial", history.size.toString())
-                history.take(5).forEach { entry ->
-                    Text("• " + entry.title + " · " + entry.year,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.82f), fontSize = 13.sp)
-                }
-                MetadataRow("Favoritos guardados", favorites.size.toString())
-                favorites.take(5).forEach { entry ->
-                    Text("★ " + entry.title + " · " + entry.year,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.82f), fontSize = 13.sp)
-                }
                 MetadataRow("Servidor interno", "Ktor · localhost:8787")
+                MetadataRow("Base de datos", "SQLite local")
                 MetadataRow("Cuenta de usuario", "No requerida")
             }
         }
         item {
-            Text("SolracPlay · 0.2.0", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+            Text("SolracPlay · 0.3.0", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                 fontSize = 11.sp, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp))
         }
     }
