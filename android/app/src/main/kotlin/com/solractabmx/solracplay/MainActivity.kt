@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import coil.compose.AsyncImage
 import androidx.compose.runtime.*
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.Modifier
@@ -55,7 +56,9 @@ data class MediaItem(
     val attribution: String? = null,
     val rightsStatus: String = "REVIEW_REQUIRED",
     val playbackUrl: String? = null,
-    val rightsVerified: Boolean = false
+    val rightsVerified: Boolean = false,
+    val posterUrl: String? = null,
+    val genres: List<String> = emptyList()
 )
 
 private val demoItems = listOf(
@@ -467,15 +470,28 @@ private fun DiscoveryCatalogScreen(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Column(Modifier.padding(16.dp)) {
-                    Text(media.category.uppercase(), color = Accent, fontSize = 11.sp)
-                    Text(media.title, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Text(media.year + " · " + media.country + " · " + media.providerName,
-                        color = Color.LightGray, fontSize = 11.sp)
-                    Spacer(Modifier.height(8.dp))
-                    Text(media.description, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f))
-                    Spacer(Modifier.height(8.dp))
-                    Text("Consultar ficha y derechos →", color = Accent, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (!media.posterUrl.isNullOrBlank()) {
+                        AsyncImage(
+                            model = media.posterUrl,
+                            contentDescription = "Imagen de ${media.title}",
+                            modifier = Modifier.width(92.dp).height(132.dp)
+                        )
+                    } else {
+                        Box(
+                            Modifier.width(92.dp).height(132.dp)
+                                .background(MaterialTheme.colorScheme.background, RoundedCornerShape(10.dp)),
+                            contentAlignment = androidx.compose.ui.Alignment.Center
+                        ) { Text("SP", color = Accent, fontWeight = FontWeight.Black, fontSize = 24.sp) }
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(media.category.uppercase(), color = Accent, fontSize = 11.sp)
+                        Text(media.title, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text(media.year + " · " + media.country,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f), fontSize = 11.sp)
+                        Text(media.description, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f), maxLines = 4)
+                        Text("Ficha y fuentes →", color = Accent, fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
         }
@@ -494,7 +510,8 @@ private fun DiscoveredMedia.toMediaItem(): MediaItem {
         providerName = providerName, providerPageUrl = sourcePageUrl,
         license = licenseName, licenseUrl = licenseUrl,
         attribution = attribution, rightsStatus = rightsStatus,
-        rightsVerified = false, playbackUrl = null
+        rightsVerified = false, playbackUrl = null,
+        posterUrl = posterUrl
     )
 }
 
@@ -518,7 +535,9 @@ private fun CatalogItem.toMediaItem(): MediaItem {
         providerName = providerId.ifBlank { "Catálogo local" },
         providerPageUrl = providerPageUrl,
         rightsStatus = "REVIEW_REQUIRED",
-        rightsVerified = false
+        rightsVerified = false,
+        posterUrl = posterUrl,
+        genres = genres
     )
 }
 
@@ -527,6 +546,11 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
     val context = LocalContext.current
     val library = remember { LocalLibraryDatabase.get(context) }
     var favorite by remember(media.id) { mutableStateOf(library.isFavorite(media.id)) }
+    val catalog = remember { CatalogDatabase.get(context) }
+    val catalogEntry = remember(media.id) { catalog.getItemsByIds(listOf(media.id)).firstOrNull() }
+    val seasons = remember(media.id) { catalogEntry?.let { catalog.getSeasons(it.id) }.orEmpty() }
+    val credits = remember(media.id) { catalog.getCredits(media.id) }
+    val sources = remember(media.id) { catalog.getSources(media.id) }
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -535,6 +559,13 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
         item {
             Text("← Volver al catálogo", Modifier.clickable { onBack() }, color = Accent)
             Spacer(Modifier.height(14.dp))
+            if (!media.posterUrl.isNullOrBlank()) {
+                AsyncImage(
+                    model = media.posterUrl,
+                    contentDescription = "Póster de ${media.title}",
+                    modifier = Modifier.fillMaxWidth().height(220.dp)
+                )
+            }
             Text(media.title, fontSize = 30.sp, fontWeight = FontWeight.Bold)
             Text(media.year + " · " + media.country, color = Color.LightGray)
             OutlinedButton(onClick = {
@@ -548,6 +579,63 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
         item {
             Text("SINOPSIS", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             Text(media.synopsis, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f))
+        }
+        if (media.genres.isNotEmpty()) {
+            item {
+                Text("GÉNEROS", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text(media.genres.joinToString(" · "))
+            }
+        }
+        if (credits.isNotEmpty()) {
+            item {
+                Text("REPARTO Y CRÉDITOS", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                credits.forEach { credit ->
+                    MetadataRow(credit.role, credit.name + (credit.character?.let { " · $it" } ?: ""))
+                }
+            }
+        }
+        if (seasons.isNotEmpty()) {
+            item {
+                Text("TEMPORADAS Y EPISODIOS", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                seasons.forEach { season ->
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                            Text(season.title.ifBlank { "Temporada ${season.seasonNumber}" }, fontWeight = FontWeight.Bold)
+                            catalog.getEpisodes(season.id).forEach { episode ->
+                                Text(
+                                    "${episode.episodeNumber}. ${episode.title}",
+                                    Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                if (episode.synopsis.isNotBlank()) {
+                                    Text(episode.synopsis, fontSize = 12.sp,
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (sources.isNotEmpty()) {
+            item {
+                Text("FUENTES REGISTRADAS", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                sources.forEach { source ->
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                            Text(source.providerName, fontWeight = FontWeight.Bold)
+                            MetadataRow("Licencia", source.licenseName)
+                            MetadataRow("Estado", source.rightsStatus.wireValue)
+                            source.attribution?.let { MetadataRow("Atribución", it) }
+                            Text(
+                                if (source.playable) "Fuente autorizada y habilitada" else "Reproducción pendiente de revisión",
+                                color = if (source.playable) Color(0xFF4ADE80) else Color(0xFFFBBF24),
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+                }
+            }
         }
         item {
             Text("DETALLES Y PROCEDENCIA", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
