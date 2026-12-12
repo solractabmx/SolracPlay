@@ -93,6 +93,14 @@ class LocalLibraryDatabase private constructor(context: Context) :
         readableDatabase.query("favorites", arrayOf("media_id"), "media_id=?", arrayOf(mediaId), null, null, null)
             .use { it.moveToFirst() }
 
+    fun clearHistory() {
+        writableDatabase.delete("history", null, null)
+    }
+
+    fun removeFavorite(mediaId: String) {
+        writableDatabase.delete("favorites", "media_id=?", arrayOf(mediaId))
+    }
+
     fun getFavorites(): List<FavoriteEntry> {
         val output = mutableListOf<FavoriteEntry>()
         readableDatabase.query("favorites", null, null, null, null, null, "title COLLATE NOCASE").use { cursor ->
