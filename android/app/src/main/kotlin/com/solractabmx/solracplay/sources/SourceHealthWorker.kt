@@ -22,17 +22,19 @@ class SourceHealthWorker(
             val db = CatalogDatabase.get(applicationContext)
             db.getAllItems().forEach { item ->
                 db.getSources(item.id).forEach { source ->
-                    val stream = source.streamUrl ?: return@forEach
-                    val result = SourceCompatibilityChecker.check(stream)
-                    db.updateSourceHealth(source.id, episodeSource = false, transportHealthy = result.success)
+                    val stream = source.streamUrl
+                    val healthy = !stream.isNullOrBlank() &&
+                        SourceCompatibilityChecker.check(stream).success
+                    db.updateSourceHealth(source.id, episodeSource = false, transportHealthy = healthy)
                 }
                 if (item.kind.wireValue == "series") {
                     db.getSeasons(item.id).forEach { season ->
                         db.getEpisodes(season.id).forEach { episode ->
                             db.getEpisodeSources(episode.id).forEach { source ->
-                                val stream = source.streamUrl ?: return@forEach
-                                val result = SourceCompatibilityChecker.check(stream)
-                                db.updateSourceHealth(source.id, episodeSource = true, transportHealthy = result.success)
+                                val stream = source.streamUrl
+                                val healthy = !stream.isNullOrBlank() &&
+                                    SourceCompatibilityChecker.check(stream).success
+                                db.updateSourceHealth(source.id, episodeSource = true, transportHealthy = healthy)
                             }
                         }
                     }
