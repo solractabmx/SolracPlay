@@ -128,3 +128,12 @@ The user requested to defer compilation until the project has a fuller feature s
 - Adaptador de descubrimiento IPTV-org México, sin entregar URLs de stream al reproductor.
 - TVmaze queda declarado como proveedor separado de metadatos de series.
 - Pendiente: pantalla de administración de proveedores con preferencias persistentes por dispositivo, validación de atribución por asset y pruebas automatizadas de adaptadores.
+
+## Milestone 0.13.0 — provider control center
+- Added a Compose provider manager screen under More options.
+- Provider enabled/disabled state and result limits persist locally with SharedPreferences.
+- Per-provider limits are enforced by Internet Archive, Wikimedia Commons, NASA Media Library and IPTV-org discovery adapters.
+- Local provider inventory endpoint reports effective settings, defaults and maximum allowed limits.
+- Reset controls restore each provider's declared defaults.
+- Provider toggles only affect metadata discovery; they never change item rights or playback eligibility.
+- Build and runtime validation intentionally deferred until the planned integration pass.
