@@ -42,7 +42,7 @@
 - Added TVmaze as a dedicated series metadata provider through the embedded Ktor API.
 - New `GET /api/series/search` endpoint returns multiple show candidates for manual selection.
 - New `GET /api/series/details` endpoint retrieves show information, seasons, episodes, cast and crew from explicit TVmaze endpoints.
-- Android detail screen offers “Buscar serie en TVmaze” and lets the user select the correct match before importing.
+- The Series catalog search queries TVmaze and caches selected search results in the local catalog; the detail screen then lets the user select the correct TVmaze match before importing full details.
 - Saves explicit TVmaze season and episode IDs as stable local IDs; episodes without explicit season/episode numbering are skipped.
 - Imports season names, dates, episode names, summaries, runtime, air date, episode page URL, cast and crew.
 - Updates the local series metadata and stores TVmaze provenance, source URL, CC BY-SA 4.0 license and attribution.
