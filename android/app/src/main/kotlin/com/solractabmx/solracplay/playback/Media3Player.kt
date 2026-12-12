@@ -7,6 +7,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,6 +24,13 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import com.solractabmx.solracplay.catalog.CatalogDatabase
+import com.solractabmx.solracplay.catalog.EpisodePlaybackProgress
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Reproductor reutilizable. Solo acepta URLs HTTPS para evitar fuentes inseguras.
@@ -34,9 +42,14 @@ fun Media3Player(
     sourceUrl: String,
     title: String,
     modifier: Modifier = Modifier,
-    onPlaybackError: ((String) -> Unit)? = null
+    onPlaybackError: ((String) -> Unit)? = null,
+    progressSeriesId: String? = null,
+    progressEpisodeId: String? = null,
+    rememberPosition: Boolean = true,
+    onProgressSaved: ((EpisodePlaybackProgress) -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val persistenceScope = rememberCoroutineScope()
     var errorMessage by remember(sourceUrl) { mutableStateOf<String?>(null) }
 
     val parsedUri = remember(sourceUrl) { runCatching { Uri.parse(sourceUrl) }.getOrNull() }
@@ -60,23 +73,85 @@ fun Media3Player(
             errorMessage = "La fuente debe ser una URL HTTPS válida."
             onDispose { }
         } else {
+            fun persistProgress(completed: Boolean = false, waitForIo: Boolean = false) {
+                val episodeId = progressEpisodeId
+                val seriesId = progressSeriesId
+                if (episodeId.isNullOrBlank() || seriesId.isNullOrBlank() || !rememberPosition) return
+                val duration = player.duration.takeIf { it > 0L } ?: 0L
+                val position = if (completed && duration > 0L) duration else player.currentPosition.coerceAtLeast(0L)
+                val snapshot = EpisodePlaybackProgress(
+                    episodeId = episodeId,
+                    seriesId = seriesId,
+                    positionMs = position,
+                    durationMs = duration,
+                    completed = completed,
+                    lastWatchedAt = System.currentTimeMillis()
+                )
+                if (waitForIo) {
+                    CatalogDatabase.get(context).saveEpisodeProgress(snapshot)
+                    onProgressSaved?.invoke(snapshot)
+                } else {
+                    persistenceScope.launch(Dispatchers.IO) {
+                        CatalogDatabase.get(context).saveEpisodeProgress(snapshot)
+                        withContext(Dispatchers.Main) { onProgressSaved?.invoke(snapshot) }
+                    }
+                }
+            }
+
             val listener = object : Player.Listener {
                 override fun onPlayerError(error: PlaybackException) {
                     val message = error.errorCodeName.ifBlank { "Error de reproducción" }
                     errorMessage = message
                     onPlaybackError?.invoke(message)
+                    persistProgress()
+                }
+
+                override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                    if (!playWhenReady) persistProgress()
+                }
+
+                override fun onPlaybackStateChanged(playbackState: Int) {
+                    if (playbackState == Player.STATE_ENDED) persistProgress(completed = true)
                 }
             }
             player.addListener(listener)
             onDispose {
+                runCatching { persistProgress(waitForIo = true) }
                 player.removeListener(listener)
                 player.release()
             }
         }
     }
 
-    LaunchedEffect(player) {
+    LaunchedEffect(player, progressEpisodeId, progressSeriesId, rememberPosition) {
         errorMessage = if (player == null) "Fuente no válida o insegura." else null
+        if (player != null && rememberPosition &&
+            !progressEpisodeId.isNullOrBlank() && !progressSeriesId.isNullOrBlank()
+        ) {
+            val saved = withContext(Dispatchers.IO) {
+                CatalogDatabase.get(context).getEpisodeProgress(progressEpisodeId)
+            }
+            if (saved != null && !saved.completed && saved.positionMs > 0L) {
+                player.seekTo(saved.positionMs)
+            }
+            while (isActive) {
+                delay(15_000L)
+                if (player.isPlaying && player.duration > 0L) {
+                    val snapshot = EpisodePlaybackProgress(
+                        episodeId = progressEpisodeId,
+                        seriesId = progressSeriesId,
+                        positionMs = player.currentPosition.coerceAtLeast(0L),
+                        durationMs = player.duration.coerceAtLeast(0L),
+                        completed = false,
+                        lastWatchedAt = System.currentTimeMillis()
+                    )
+                    withContext(Dispatchers.IO) {
+                        CatalogDatabase.get(context).saveEpisodeProgress(snapshot)
+                    }
+                    onProgressSaved?.invoke(snapshot)
+                }
+            }
+        }
     }
 
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
