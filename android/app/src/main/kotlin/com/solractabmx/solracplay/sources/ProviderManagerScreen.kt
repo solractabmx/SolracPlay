@@ -66,7 +66,7 @@ fun ProviderManagerScreen(onBack: () -> Unit = {}) {
                             revision++
                         })
                     }
-                    Text("Límite de resultados: $limit / \${provider.maxResultsPerSearch}", style = MaterialTheme.typography.bodySmall)
+                    Text("Límite de resultados: $limit / ${provider.maxResultsPerSearch}", style = MaterialTheme.typography.bodySmall)
                     Slider(value = limit.toFloat(), onValueChange = {
                         limit = it.toInt().coerceIn(1, provider.maxResultsPerSearch)
                     }, onValueChangeFinished = {
@@ -75,7 +75,26 @@ fun ProviderManagerScreen(onBack: () -> Unit = {}) {
                     }, valueRange = 1f..provider.maxResultsPerSearch.toFloat(),
                         steps = (provider.maxResultsPerSearch - 2).coerceAtLeast(0))
                     Text(provider.attribution, style = MaterialTheme.typography.bodySmall)
-                    Text("Catálogo: \${provider.apiOrCatalogUrl}", style = MaterialTheme.typography.bodySmall)
+                    if (diagnostic != null) {
+                        Divider()
+                        Text("Última consulta: ${diagnostic.statusLabel()} · ${formatDiagnosticTime(diagnostic.checkedAt)}",
+                            style = MaterialTheme.typography.bodySmall)
+                        Text("Respuesta: ${diagnostic.durationMs} ms · Resultados: ${diagnostic.resultCount}",
+                            style = MaterialTheme.typography.bodySmall)
+                        Text("Éxito histórico: ${diagnostic.successRate}% · Consultas: ${diagnostic.totalRequests}",
+                            style = MaterialTheme.typography.bodySmall)
+                        if (diagnostic.lastError.isNotBlank()) {
+                            Text("Último error: ${diagnostic.lastError}", color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                        TextButton(onClick = { SourceProviderDiagnostics.clear(provider.id); revision++ }) {
+                            Text("Borrar diagnóstico")
+                        }
+                    } else {
+                        Text("Sin consultas registradas", style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text("Catálogo: ${provider.apiOrCatalogUrl}", style = MaterialTheme.typography.bodySmall)
                     TextButton(onClick = {
                         SourceProviderSettings.reset(provider.id)
                         enabled = provider.enabledByDefault
