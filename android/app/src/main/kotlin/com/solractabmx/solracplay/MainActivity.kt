@@ -734,6 +734,7 @@ private fun DetailScreen(media: MediaItem, preferences: AppPreferences, onBack: 
                     com.solractabmx.solracplay.catalog.RightsStatus.AUTHORIZED_PROVIDER
                 ) &&
                 source.pageUrl.startsWith("https://", true) &&
+                source.licenseName.isNotBlank() &&
                 source.licenseUrl?.startsWith("https://", true) == true &&
                 source.streamUrl?.startsWith("https://", true) == true &&
                 source.checkedAt != null
