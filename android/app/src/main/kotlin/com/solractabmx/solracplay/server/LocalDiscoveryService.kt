@@ -96,6 +96,45 @@ object LocalDiscoveryService {
             warnings.put("Wikimedia Commons: " + (error.message ?: "No se pudo consultar la fuente."))
         }
 
+        try {
+            val encoded = URLEncoder.encode(term, "UTF-8")
+            val url = "https://images-api.nasa.gov/search?q=$encoded&media_type=video&page_size=$limit"
+            val collection = JSONObject(httpGet(url)).optJSONObject("collection") ?: JSONObject()
+            val items = collection.optJSONArray("items") ?: JSONArray()
+            for (i in 0 until items.length()) {
+                val item = items.optJSONObject(i) ?: continue
+                val data = item.optJSONArray("data")?.optJSONObject(0) ?: continue
+                val nasaId = data.optString("nasa_id").takeIf { it.isNotBlank() } ?: continue
+                val title = clean(data.opt("title")).ifBlank { nasaId }
+                val description = clean(data.opt("description"))
+                val created = data.optString("date_created")
+                val links = item.optJSONArray("links")
+                val thumbnail = links?.let { array ->
+                    (0 until array.length()).asSequence()
+                        .mapNotNull { array.optJSONObject(it)?.optString("href") }
+                        .firstOrNull { it.startsWith("https://") }
+                }
+                val result = JSONObject()
+                    .put("id", "nasa:$nasaId")
+                    .put("providerName", "NASA Image and Video Library")
+                    .put("title", title)
+                    .put("mediaType", "documentary")
+                    .put("synopsis", description)
+                    .put("year", created.take(4))
+                    .put("language", "en")
+                    .put("country", "Estados Unidos")
+                    .put("sourcePageUrl", "https://images.nasa.gov/details/$nasaId")
+                    .put("licenseName", "Consultar aviso de uso de NASA y derechos de terceros")
+                    .put("rightsStatus", "REVIEW_REQUIRED")
+                    .put("playable", false)
+                thumbnail?.let { result.put("posterUrl", it) }
+                results.put(result)
+            }
+            searched.put("nasa-media-library")
+        } catch (error: Exception) {
+            warnings.put("NASA Media Library: " + (error.message ?: "No se pudo consultar la fuente."))
+        }
+
         JSONObject().put("query", term).put("results", results)
             .put("providersSearched", searched).put("warnings", warnings).toString()
     }
