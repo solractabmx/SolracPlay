@@ -240,7 +240,8 @@ fun SourceManagerScreen(onBack: () -> Unit = {}) {
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(source.providerName, fontWeight = FontWeight.Bold)
-                            Text(source.rightsStatus.wireValue, style = MaterialTheme.typography.bodySmall)
+                            Text("Derechos: ${source.rightsStatus.wireValue}", style = MaterialTheme.typography.bodySmall)
+                            Text("Conectividad: ${source.transportStatus}", style = MaterialTheme.typography.bodySmall)
                             Text(if (source.playable) "Habilitada para reproducción" else "Bloqueada / pendiente",
                                 color = if (source.playable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
                             Text("Página de origen: ${source.pageUrl}", style = MaterialTheme.typography.bodySmall)
