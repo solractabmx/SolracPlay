@@ -34,8 +34,13 @@ data class DiscoveryResult(
 object DiscoveryRepository {
     suspend fun search(baseUrl: String, query: String): DiscoveryResult = withContext(Dispatchers.IO) {
         val normalizedBase = baseUrl.trim().trimEnd('/')
-        require(normalizedBase.startsWith("https://", ignoreCase = true)) {
-            "La dirección del servidor debe comenzar con https://"
+        val localApi = URL(normalizedBase)
+        require(
+            localApi.protocol.equals("http", ignoreCase = true) &&
+                localApi.host.lowercase() in setOf("127.0.0.1", "localhost") &&
+                (localApi.port == 8787 || localApi.port == -1)
+        ) {
+            "SolracPlay solo acepta su API Ktor local en este modo."
         }
         require(query.trim().length >= 2) { "Escribe al menos dos caracteres." }
 
