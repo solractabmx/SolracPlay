@@ -3,19 +3,19 @@ package com.solractabmx.solracplay.server
 import io.ktor.http.ContentType
 import io.ktor.server.application.call
 import io.ktor.server.cio.CIO
-import io.ktor.server.engine.ApplicationEngine
+import io.ktor.server.engine.EmbeddedServer
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
-import io.ktor.server.request.queryParameters
+import io.ktor.http.parseQueryString
 import org.json.JSONArray
 import org.json.JSONObject
 
 /** Private loopback-only API; it is not exposed to the local network. */
 object LocalServerManager {
     const val BASE_URL = "http://localhost:8787"
-    private var engine: ApplicationEngine? = null
+    private var engine: EmbeddedServer<*, *>? = null
 
     @Synchronized
     fun start() {
@@ -84,16 +84,16 @@ object LocalServerManager {
                     )
                 }
                 get("/api/discovery/search") {
-                    val query = call.request.queryParameters["q"].orEmpty()
-                    val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 20
+                    val query = parseQueryString(call.request.uri.substringAfter("?", "")).get("q").orEmpty()
+                    val limit = parseQueryString(call.request.uri.substringAfter("?", "")).get("limit")?.toIntOrNull() ?: 20
                     call.respondText(
                         LocalDiscoveryService.search(query, limit),
                         ContentType.Application.Json
                     )
                 }
                 get("/api/metadata/search") {
-                    val query = call.request.queryParameters["q"].orEmpty()
-                    val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 5
+                    val query = parseQueryString(call.request.uri.substringAfter("?", "")).get("q").orEmpty()
+                    val limit = parseQueryString(call.request.uri.substringAfter("?", "")).get("limit")?.toIntOrNull() ?: 5
                     val response = runCatching {
                         WikidataMetadataProvider.search(query, limit)
                     }.getOrElse { error ->
@@ -109,8 +109,8 @@ object LocalServerManager {
                     call.respondText(response, ContentType.Application.Json)
                 }
                 get("/api/series/search") {
-                    val query = call.request.queryParameters["q"].orEmpty()
-                    val requested = call.request.queryParameters["limit"]?.toIntOrNull() ?: 5
+                    val query = parseQueryString(call.request.uri.substringAfter("?", "")).get("q").orEmpty()
+                    val requested = parseQueryString(call.request.uri.substringAfter("?", "")).get("limit")?.toIntOrNull() ?: 5
                     val diagnosticStarted = android.os.SystemClock.elapsedRealtime()
                     val response = if (!SourceProviderSettings.isEnabled("tvmaze")) {
                         JSONObject().put("provider", "TVmaze").put("results", JSONArray())
