@@ -39,14 +39,15 @@ Internet Archive, Wikimedia Commons y NASA Image and Video Library se consultan 
 - `server/` y `web/` se mantienen como módulos independientes para desarrollo y expansión futura.
 
 ## Estado de desarrollo
-Versión de trabajo: **0.16.0** (caché local inteligente de metadatos).
+Versión de trabajo: **0.17.0** (recomendaciones personalizadas locales).
 
 Implementado en esta etapa:
 - Servidor Ktor local.
 - Búsqueda inicial en Internet Archive, Wikimedia Commons y NASA Image and Video Library.
 - Modelos normalizados para películas, series, documentales, episodios, TV y colecciones.
 - Los resultados descubiertos se guardan en una base SQLite de catálogo separada de favoritos e historial.
-- Inicio muestra una sección para continuar explorando y recomendaciones locales ordenadas por similitud básica de tipo y país.
+- Inicio muestra recomendaciones personalizadas a partir de favoritos, historial, progreso de episodios y términos de búsqueda normalizados; cada sugerencia explica sus señales y aplica diversidad por género/proveedor.
+- El perfil de recomendaciones se procesa exclusivamente en el dispositivo, permite desactivarse y borrar el aprendizaje de búsquedas, sin enviar gustos a servidores externos.
 - Búsqueda local con filtros combinables de tipo, año, país y género; el apartado Series consulta TVmaze y guarda los resultados en el catálogo local.
 - Resultados con arte de portada y fichas con secciones para sinopsis, créditos, temporadas, episodios y evidencia de fuentes.
 - Seguimiento individual por episodio: posición, duración, porcentaje, estado visto/pendiente y fecha de última reproducción.
@@ -59,7 +60,7 @@ Implementado en esta etapa:
 - El avance manual también inicia el siguiente episodio; al desactivar la reproducción automática, el reproductor espera al usuario al terminar.
 - Base SQLite independiente para catálogo, temporadas, episodios, fuentes con evidencia de derechos y créditos.
 - Filtros locales por texto, tipo, año, país, género e idioma.
-- Preferencias persistentes de tema, idioma, subtítulos, audio y reproducción.
+- Preferencias persistentes de tema, idioma, subtítulos, audio, reproducción y personalización de recomendaciones.
 - Temas oscuro, claro y sistema.
 - Base SQLite local para historial y favoritos.
 - Acción para guardar/quitar favoritos desde la ficha.
@@ -139,3 +140,13 @@ El Centro de proveedores registra las consultas reales de catálogo: estado, lat
 - Mantiene hasta 40 consultas recientes y elimina entradas caducadas.
 - Las respuestas recuperadas vuelven a conservar REVIEW_REQUIRED y playable=false.
 - Android versionCode 10 / versionName 0.16.0.
+
+
+## Milestone 0.17.0 — recomendaciones personalizadas locales
+- Puntuación explicable basada en favoritos (señal fuerte), historial reciente, tipo, país, idioma, géneros y términos de búsqueda.
+- Los términos se normalizan y almacenan localmente; no se conserva la consulta completa ni se envía el perfil a proveedores externos.
+- Se excluyen títulos ya presentes en favoritos o historial y se limita la concentración por género/proveedor para dar variedad.
+- Cada tarjeta recomendada muestra una razón breve; en un perfil nuevo se ofrece descubrimiento general sin inventar gustos.
+- Interruptor para desactivar la personalización y acción para borrar el aprendizaje de búsquedas.
+- La puntuación solo ordena metadatos: no altera derechos, licencias, estado ONLINE ni elegibilidad de reproducción.
+- Android versionCode 11 / versionName 0.17.0. Compilación y validación en dispositivo siguen pendientes.
