@@ -137,3 +137,7 @@ El perfil se calcula en el dispositivo con favoritos, historial local, progreso 
 La elegibilidad de reproducción requiere estado de derechos explícitamente verificado, página de origen HTTPS, licencia HTTPS, stream HTTPS, fecha de comprobación y transporte ONLINE. Un fallo de conectividad deshabilita la reproducción. Una comprobación posterior satisfactoria puede restaurar la elegibilidad técnica solo si la evidencia de derechos continúa completa; nunca convierte REVIEW_REQUIRED en autorizado. La ficha de películas usa el reproductor integrado para fuentes guardadas que cumplen todas estas condiciones.
 
 - SolracPlay local health endpoint reports version 0.17.1.
+
+
+## Persistencia de fuentes por episodio (0.17.2)
+Las actualizaciones de temporadas y episodios hacen upsert por identificadores estables. Las fuentes manuales de episodios que siguen existiendo se conservan al refrescar TVmaze; solo se eliminan las asociadas a episodios que el proveedor ya no devuelve.
