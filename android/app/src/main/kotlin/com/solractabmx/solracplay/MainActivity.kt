@@ -506,7 +506,7 @@ private fun DiscoveryCatalogScreen(
                             fontSize = 11.sp
                         )
                     }
-                    Text("$" + percent + "% · Retomar", color = Accent, fontSize = 11.sp)
+                    Text(percent.toString() + "% · Retomar", color = Accent, fontSize = 11.sp)
                 }
             }
         }
