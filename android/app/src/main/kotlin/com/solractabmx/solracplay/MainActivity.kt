@@ -1241,10 +1241,35 @@ private fun DetailScreen(media: MediaItem, preferences: AppPreferences, onBack: 
                                     }
                                 } else {
                                     Text(
-                                        "Sin fuente HTTPS autorizada para reproducir este episodio.",
+                                        "Este episodio no tiene una fuente verificada. Solo puedes consultar sus enlaces externos; el reproductor permanece bloqueado.",
                                         color = Color.LightGray,
                                         fontSize = 11.sp
                                     )
+                                    episodeSources.forEach { pendingSource ->
+                                        Text("Fuente: ${pendingSource.providerName} · ${pendingSource.rightsStatus.wireValue}",
+                                            color = Color(0xFFFBBF24), fontSize = 11.sp)
+                                        Text(
+                                            "Abrir página de origen ↗",
+                                            color = Accent,
+                                            modifier = Modifier.clickable {
+                                                runCatching {
+                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(pendingSource.pageUrl)))
+                                                }
+                                            }
+                                        )
+                                        pendingSource.streamUrl?.takeIf { it.startsWith("https://", true) }?.let { externalStream ->
+                                            Text(
+                                                "Enlace directo (solo externo): $externalStream",
+                                                color = Accent,
+                                                fontSize = 11.sp,
+                                                modifier = Modifier.clickable {
+                                                    runCatching {
+                                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(externalStream)))
+                                                    }
+                                                }
+                                            )
+                                        }
+                                    }
                                 }
                                 episode.providerPageUrl?.takeIf { it.startsWith("https://") }?.let { episodeUrl ->
                                     Text(
@@ -1299,10 +1324,29 @@ private fun DetailScreen(media: MediaItem, preferences: AppPreferences, onBack: 
                             MetadataRow("Estado", source.rightsStatus.wireValue)
                             source.attribution?.let { MetadataRow("Atribución", it) }
                             Text(
-                                if (source.playable) "Fuente autorizada y habilitada" else "Reproducción pendiente de revisión",
+                                if (source.playable) "Fuente autorizada y habilitada" else "Reproducción pendiente de revisión · solo enlace externo",
                                 color = if (source.playable) Color(0xFF4ADE80) else Color(0xFFFBBF24),
                                 fontSize = 12.sp
                             )
+                            Text(
+                                "Abrir página de origen ↗",
+                                color = Accent,
+                                modifier = Modifier.clickable {
+                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(source.pageUrl))) }
+                                }
+                            )
+                            if (!source.playable) {
+                                source.streamUrl?.takeIf { it.startsWith("https://", true) }?.let { externalStream ->
+                                    Text(
+                                        "Enlace directo (no se reproduce en la app): $externalStream",
+                                        color = Accent,
+                                        fontSize = 11.sp,
+                                        modifier = Modifier.clickable {
+                                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(externalStream))) }
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
