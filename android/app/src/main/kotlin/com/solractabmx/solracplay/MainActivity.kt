@@ -1119,6 +1119,7 @@ private fun DetailScreen(media: MediaItem, preferences: AppPreferences, onBack: 
                                 val episodeSources = catalog.getEpisodeSources(episode.id)
                                 val playableEpisodeSource = episodeSources.firstOrNull { source ->
                                     source.playable &&
+                                        source.transportStatus == "ONLINE" &&
                                         source.rightsStatus in setOf(
                                             com.solractabmx.solracplay.catalog.RightsStatus.VERIFIED_PUBLIC_DOMAIN,
                                             com.solractabmx.solracplay.catalog.RightsStatus.VERIFIED_OPEN_LICENSE,
