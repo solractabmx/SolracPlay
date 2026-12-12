@@ -9,6 +9,7 @@ import kotlinx.coroutines.withContext
 
 data class ContinueWatchingEntry(
     val series: CatalogItem,
+    val season: CatalogSeason,
     val episode: CatalogEpisode,
     val progress: EpisodePlaybackProgress
 )
@@ -80,12 +81,16 @@ object CatalogRepository {
             .associateBy { it.id }
         return progress.mapNotNull { saved ->
             val series = seriesById[saved.seriesId] ?: return@mapNotNull null
-            val episode = database.getSeasons(series.id)
+            val seasonAndEpisode = database.getSeasons(series.id)
                 .asSequence()
-                .flatMap { database.getEpisodes(it.id).asSequence() }
-                .firstOrNull { it.id == saved.episodeId }
+                .mapNotNull { season ->
+                    database.getEpisodes(season.id)
+                        .firstOrNull { it.id == saved.episodeId }
+                        ?.let { season to it }
+                }
+                .firstOrNull()
                 ?: return@mapNotNull null
-            ContinueWatchingEntry(series, episode, saved)
+            ContinueWatchingEntry(series, seasonAndEpisode.first, seasonAndEpisode.second, saved)
         }.take(limit.coerceIn(1, 20))
     }
 
