@@ -1,0 +1,349 @@
+package com.solractabmx.solracplay.catalog
+
+import android.content.ContentValues
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+
+/**
+ * Normalized offline catalog. Kept separate from the history/favorites database
+ * so catalog schema changes cannot erase a user's personal library.
+ */
+class CatalogDatabase private constructor(context: Context) :
+    SQLiteOpenHelper(context.applicationContext, "solracplay_catalog.db", null, 1) {
+
+    override fun onConfigure(db: SQLiteDatabase) {
+        db.setForeignKeyConstraintsEnabled(true)
+    }
+
+    override fun onCreate(db: SQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE catalog_items (
+                id TEXT PRIMARY KEY,
+                title TEXT NOT NULL,
+                original_title TEXT NOT NULL DEFAULT '',
+                kind TEXT NOT NULL,
+                synopsis TEXT NOT NULL DEFAULT '',
+                year INTEGER,
+                country TEXT NOT NULL DEFAULT '',
+                language TEXT NOT NULL DEFAULT '',
+                genres TEXT NOT NULL DEFAULT '',
+                poster_url TEXT,
+                backdrop_url TEXT,
+                duration_minutes INTEGER,
+                parent_series_id TEXT,
+                provider_id TEXT NOT NULL DEFAULT '',
+                provider_page_url TEXT,
+                updated_at INTEGER NOT NULL
+            )
+        """.trimIndent())
+        db.execSQL("""
+            CREATE TABLE catalog_seasons (
+                id TEXT PRIMARY KEY,
+                series_id TEXT NOT NULL,
+                season_number INTEGER NOT NULL,
+                title TEXT NOT NULL DEFAULT '',
+                synopsis TEXT NOT NULL DEFAULT '',
+                year INTEGER,
+                UNIQUE(series_id, season_number),
+                FOREIGN KEY(series_id) REFERENCES catalog_items(id) ON DELETE CASCADE
+            )
+        """.trimIndent())
+        db.execSQL("""
+            CREATE TABLE catalog_episodes (
+                id TEXT PRIMARY KEY,
+                series_id TEXT NOT NULL,
+                season_id TEXT NOT NULL,
+                episode_number INTEGER NOT NULL,
+                title TEXT NOT NULL,
+                synopsis TEXT NOT NULL DEFAULT '',
+                duration_minutes INTEGER,
+                release_date TEXT,
+                provider_page_url TEXT,
+                UNIQUE(season_id, episode_number),
+                FOREIGN KEY(series_id) REFERENCES catalog_items(id) ON DELETE CASCADE,
+                FOREIGN KEY(season_id) REFERENCES catalog_seasons(id) ON DELETE CASCADE
+            )
+        """.trimIndent())
+        db.execSQL("""
+            CREATE TABLE catalog_sources (
+                id TEXT PRIMARY KEY,
+                media_id TEXT NOT NULL,
+                provider_name TEXT NOT NULL,
+                page_url TEXT NOT NULL,
+                stream_url TEXT,
+                license_name TEXT NOT NULL DEFAULT 'No especificada',
+                license_url TEXT,
+                attribution TEXT,
+                rights_status TEXT NOT NULL DEFAULT 'REVIEW_REQUIRED',
+                checked_at INTEGER,
+                playable INTEGER NOT NULL DEFAULT 0,
+                FOREIGN KEY(media_id) REFERENCES catalog_items(id) ON DELETE CASCADE
+            )
+        """.trimIndent())
+        db.execSQL("""
+            CREATE TABLE catalog_credits (
+                id TEXT PRIMARY KEY,
+                media_id TEXT NOT NULL,
+                name TEXT NOT NULL,
+                role TEXT NOT NULL DEFAULT 'Cast',
+                character TEXT,
+                sort_order INTEGER NOT NULL DEFAULT 0,
+                FOREIGN KEY(media_id) REFERENCES catalog_items(id) ON DELETE CASCADE
+            )
+        """.trimIndent())
+        db.execSQL("CREATE INDEX catalog_title_idx ON catalog_items(title COLLATE NOCASE)")
+        db.execSQL("CREATE INDEX catalog_kind_year_idx ON catalog_items(kind, year)")
+        db.execSQL("CREATE INDEX catalog_series_idx ON catalog_seasons(series_id, season_number)")
+        db.execSQL("CREATE INDEX catalog_episode_idx ON catalog_episodes(season_id, episode_number)")
+        db.execSQL("CREATE INDEX catalog_source_media_idx ON catalog_sources(media_id)")
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+
+    fun saveItem(item: CatalogItem) {
+        val values = ContentValues().apply {
+            put("id", item.id)
+            put("title", item.title)
+            put("original_title", item.originalTitle)
+            put("kind", item.kind.wireValue)
+            put("synopsis", item.synopsis)
+            putNullable("year", item.year)
+            put("country", item.country)
+            put("language", item.language)
+            put("genres", item.genres.distinct().joinToString("|"))
+            putNullable("poster_url", item.posterUrl)
+            putNullable("backdrop_url", item.backdropUrl)
+            putNullable("duration_minutes", item.durationMinutes)
+            putNullable("parent_series_id", item.parentSeriesId)
+            put("provider_id", item.providerId)
+            putNullable("provider_page_url", item.providerPageUrl)
+            put("updated_at", item.updatedAt)
+        }
+        writableDatabase.insertWithOnConflict(
+            "catalog_items", null, values, SQLiteDatabase.CONFLICT_REPLACE
+        )
+    }
+
+    fun saveSeason(season: CatalogSeason) {
+        val values = ContentValues().apply {
+            put("id", season.id)
+            put("series_id", season.seriesId)
+            put("season_number", season.seasonNumber)
+            put("title", season.title)
+            put("synopsis", season.synopsis)
+            putNullable("year", season.year)
+        }
+        writableDatabase.insertWithOnConflict(
+            "catalog_seasons", null, values, SQLiteDatabase.CONFLICT_REPLACE
+        )
+    }
+
+    fun saveEpisode(episode: CatalogEpisode) {
+        val values = ContentValues().apply {
+            put("id", episode.id)
+            put("series_id", episode.seriesId)
+            put("season_id", episode.seasonId)
+            put("episode_number", episode.episodeNumber)
+            put("title", episode.title)
+            put("synopsis", episode.synopsis)
+            putNullable("duration_minutes", episode.durationMinutes)
+            putNullable("release_date", episode.releaseDate)
+            putNullable("provider_page_url", episode.providerPageUrl)
+        }
+        writableDatabase.insertWithOnConflict(
+            "catalog_episodes", null, values, SQLiteDatabase.CONFLICT_REPLACE
+        )
+    }
+
+    fun saveSource(source: CatalogSource) {
+        // A source cannot become playable unless its rights status was explicitly verified.
+        val rightsVerified = source.rightsStatus in setOf(
+            RightsStatus.VERIFIED_PUBLIC_DOMAIN,
+            RightsStatus.VERIFIED_OPEN_LICENSE,
+            RightsStatus.AUTHORIZED_PROVIDER
+        )
+        val values = ContentValues().apply {
+            put("id", source.id)
+            put("media_id", source.mediaId)
+            put("provider_name", source.providerName)
+            put("page_url", source.pageUrl)
+            putNullable("stream_url", source.streamUrl)
+            put("license_name", source.licenseName)
+            putNullable("license_url", source.licenseUrl)
+            putNullable("attribution", source.attribution)
+            put("rights_status", source.rightsStatus.wireValue)
+            putNullable("checked_at", source.checkedAt)
+            put("playable", if (source.playable && rightsVerified && !source.streamUrl.isNullOrBlank()) 1 else 0)
+        }
+        writableDatabase.insertWithOnConflict(
+            "catalog_sources", null, values, SQLiteDatabase.CONFLICT_REPLACE
+        )
+    }
+
+    fun saveCredit(credit: CatalogCredit) {
+        val values = ContentValues().apply {
+            put("id", credit.id)
+            put("media_id", credit.mediaId)
+            put("name", credit.name)
+            put("role", credit.role)
+            putNullable("character", credit.character)
+            put("sort_order", credit.sortOrder)
+        }
+        writableDatabase.insertWithOnConflict(
+            "catalog_credits", null, values, SQLiteDatabase.CONFLICT_REPLACE
+        )
+    }
+
+    fun search(filter: CatalogFilter): List<CatalogItem> {
+        val clauses = mutableListOf<String>()
+        val args = mutableListOf<String>()
+        val term = filter.text.trim()
+        if (term.isNotEmpty()) {
+            clauses += "(title LIKE ? OR original_title LIKE ? OR synopsis LIKE ?)"
+            val pattern = "%$term%"
+            args += pattern; args += pattern; args += pattern
+        }
+        filter.kind?.let { clauses += "kind=?"; args += it.wireValue }
+        filter.year?.let { clauses += "year=?"; args += it.toString() }
+        filter.country?.takeIf { it.isNotBlank() }?.let { clauses += "country LIKE ?"; args += "%$it%" }
+        filter.language?.takeIf { it.isNotBlank() }?.let { clauses += "language LIKE ?"; args += "%$it%" }
+        filter.genre?.takeIf { it.isNotBlank() }?.let { clauses += "genres LIKE ?"; args += "%$it%" }
+        val selection = clauses.takeIf { it.isNotEmpty() }?.joinToString(" AND ")
+        val result = mutableListOf<CatalogItem>()
+        readableDatabase.query(
+            "catalog_items", null, selection, args.toTypedArray(), null, null,
+            "updated_at DESC, title COLLATE NOCASE ASC",
+            filter.limit.coerceIn(1, 500).toString()
+        ).use { cursor ->
+            while (cursor.moveToNext()) result += cursor.toCatalogItem()
+        }
+        return result
+    }
+
+    fun getSeasons(seriesId: String): List<CatalogSeason> {
+        val result = mutableListOf<CatalogSeason>()
+        readableDatabase.query(
+            "catalog_seasons", null, "series_id=?", arrayOf(seriesId),
+            null, null, "season_number ASC"
+        ).use { cursor ->
+            while (cursor.moveToNext()) result += CatalogSeason(
+                id = cursor.getString(cursor.getColumnIndexOrThrow("id")),
+                seriesId = cursor.getString(cursor.getColumnIndexOrThrow("series_id")),
+                seasonNumber = cursor.getInt(cursor.getColumnIndexOrThrow("season_number")),
+                title = cursor.getString(cursor.getColumnIndexOrThrow("title")),
+                synopsis = cursor.getString(cursor.getColumnIndexOrThrow("synopsis")),
+                year = cursor.getNullableInt("year")
+            )
+        }
+        return result
+    }
+
+    fun getEpisodes(seasonId: String): List<CatalogEpisode> {
+        val result = mutableListOf<CatalogEpisode>()
+        readableDatabase.query(
+            "catalog_episodes", null, "season_id=?", arrayOf(seasonId),
+            null, null, "episode_number ASC"
+        ).use { cursor ->
+            while (cursor.moveToNext()) result += CatalogEpisode(
+                id = cursor.getString(cursor.getColumnIndexOrThrow("id")),
+                seriesId = cursor.getString(cursor.getColumnIndexOrThrow("series_id")),
+                seasonId = cursor.getString(cursor.getColumnIndexOrThrow("season_id")),
+                episodeNumber = cursor.getInt(cursor.getColumnIndexOrThrow("episode_number")),
+                title = cursor.getString(cursor.getColumnIndexOrThrow("title")),
+                synopsis = cursor.getString(cursor.getColumnIndexOrThrow("synopsis")),
+                durationMinutes = cursor.getNullableInt("duration_minutes"),
+                releaseDate = cursor.getString(cursor.getColumnIndexOrThrow("release_date")),
+                providerPageUrl = cursor.getString(cursor.getColumnIndexOrThrow("provider_page_url"))
+            )
+        }
+        return result
+    }
+
+    fun getSources(mediaId: String): List<CatalogSource> {
+        val result = mutableListOf<CatalogSource>()
+        readableDatabase.query(
+            "catalog_sources", null, "media_id=?", arrayOf(mediaId),
+            null, null, "checked_at DESC"
+        ).use { cursor ->
+            while (cursor.moveToNext()) result += CatalogSource(
+                id = cursor.getString(cursor.getColumnIndexOrThrow("id")),
+                mediaId = cursor.getString(cursor.getColumnIndexOrThrow("media_id")),
+                providerName = cursor.getString(cursor.getColumnIndexOrThrow("provider_name")),
+                pageUrl = cursor.getString(cursor.getColumnIndexOrThrow("page_url")),
+                streamUrl = cursor.getString(cursor.getColumnIndexOrThrow("stream_url")),
+                licenseName = cursor.getString(cursor.getColumnIndexOrThrow("license_name")),
+                licenseUrl = cursor.getString(cursor.getColumnIndexOrThrow("license_url")),
+                attribution = cursor.getString(cursor.getColumnIndexOrThrow("attribution")),
+                rightsStatus = runCatching {
+                    RightsStatus.valueOf(cursor.getString(cursor.getColumnIndexOrThrow("rights_status")))
+                }.getOrDefault(RightsStatus.REVIEW_REQUIRED),
+                checkedAt = cursor.getNullableLong("checked_at"),
+                playable = cursor.getInt(cursor.getColumnIndexOrThrow("playable")) == 1
+            )
+        }
+        return result
+    }
+
+    fun getCredits(mediaId: String): List<CatalogCredit> {
+        val result = mutableListOf<CatalogCredit>()
+        readableDatabase.query(
+            "catalog_credits", null, "media_id=?", arrayOf(mediaId),
+            null, null, "sort_order ASC, name COLLATE NOCASE ASC"
+        ).use { cursor ->
+            while (cursor.moveToNext()) result += CatalogCredit(
+                id = cursor.getString(cursor.getColumnIndexOrThrow("id")),
+                mediaId = cursor.getString(cursor.getColumnIndexOrThrow("media_id")),
+                name = cursor.getString(cursor.getColumnIndexOrThrow("name")),
+                role = cursor.getString(cursor.getColumnIndexOrThrow("role")),
+                character = cursor.getString(cursor.getColumnIndexOrThrow("character")),
+                sortOrder = cursor.getInt(cursor.getColumnIndexOrThrow("sort_order"))
+            )
+        }
+        return result
+    }
+
+    private fun android.content.ContentValues.putNullable(key: String, value: String?) {
+        if (value == null) putNull(key) else put(key, value)
+    }
+    private fun android.content.ContentValues.putNullable(key: String, value: Int?) {
+        if (value == null) putNull(key) else put(key, value)
+    }
+    private fun android.content.ContentValues.putNullable(key: String, value: Long?) {
+        if (value == null) putNull(key) else put(key, value)
+    }
+
+    private fun android.database.Cursor.getNullableInt(column: String): Int? {
+        val index = getColumnIndexOrThrow(column)
+        return if (isNull(index)) null else getInt(index)
+    }
+    private fun android.database.Cursor.getNullableLong(column: String): Long? {
+        val index = getColumnIndexOrThrow(column)
+        return if (isNull(index)) null else getLong(index)
+    }
+    private fun android.database.Cursor.toCatalogItem() = CatalogItem(
+        id = getString(getColumnIndexOrThrow("id")),
+        title = getString(getColumnIndexOrThrow("title")),
+        originalTitle = getString(getColumnIndexOrThrow("original_title")),
+        kind = MediaKind.from(getString(getColumnIndexOrThrow("kind"))),
+        synopsis = getString(getColumnIndexOrThrow("synopsis")),
+        year = getNullableInt("year"),
+        country = getString(getColumnIndexOrThrow("country")),
+        language = getString(getColumnIndexOrThrow("language")),
+        genres = getString(getColumnIndexOrThrow("genres")).split("|").filter { it.isNotBlank() },
+        posterUrl = getString(getColumnIndexOrThrow("poster_url")),
+        backdropUrl = getString(getColumnIndexOrThrow("backdrop_url")),
+        durationMinutes = getNullableInt("duration_minutes"),
+        parentSeriesId = getString(getColumnIndexOrThrow("parent_series_id")),
+        providerId = getString(getColumnIndexOrThrow("provider_id")),
+        providerPageUrl = getString(getColumnIndexOrThrow("provider_page_url")),
+        updatedAt = getLong(getColumnIndexOrThrow("updated_at"))
+    )
+
+    companion object {
+        @Volatile private var instance: CatalogDatabase? = null
+        fun get(context: Context): CatalogDatabase = instance ?: synchronized(this) {
+            instance ?: CatalogDatabase(context).also { instance = it }
+        }
+    }
+}
