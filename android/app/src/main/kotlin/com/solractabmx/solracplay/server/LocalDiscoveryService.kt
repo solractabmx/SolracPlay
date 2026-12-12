@@ -24,9 +24,9 @@ object LocalDiscoveryService {
                 .put("warnings", JSONArray().put("Escribe al menos dos caracteres.")).toString()
         }
 
+        val diagnosticStartedIa = SystemClock.elapsedRealtime()
+        val diagnosticBeforeIa = results.length()
         if (SourceProviderSettings.isEnabled("internet-archive")) try {
-            val diagnosticStarted = SystemClock.elapsedRealtime()
-            val diagnosticBefore = results.length()
             val encoded = URLEncoder.encode("mediatype:movies AND title:($term)", "UTF-8")
             val fields = listOf("identifier", "title", "description", "year", "licenseurl", "creator", "language")
                 .joinToString("&") { "fl[]=" + URLEncoder.encode(it, "UTF-8") }
@@ -58,15 +58,15 @@ object LocalDiscoveryService {
                 results.put(result)
             }
             searched.put("internet-archive")
-            SourceProviderDiagnostics.recordSuccess("internet-archive", SystemClock.elapsedRealtime() - diagnosticStarted, results.length() - diagnosticBefore)
+            SourceProviderDiagnostics.recordSuccess("internet-archive", SystemClock.elapsedRealtime() - diagnosticStartedIa, results.length() - diagnosticBeforeIa)
         } catch (error: Exception) {
             warnings.put("Internet Archive: " + (error.message ?: "No se pudo consultar la fuente."))
-            SourceProviderDiagnostics.recordFailure("internet-archive", SystemClock.elapsedRealtime() - diagnosticStarted, error.message ?: "Error de consulta")
+            SourceProviderDiagnostics.recordFailure("internet-archive", SystemClock.elapsedRealtime() - diagnosticStartedIa, error.message ?: "Error de consulta")
         }
 
+        val diagnosticStartedWm = SystemClock.elapsedRealtime()
+        val diagnosticBeforeWm = results.length()
         if (SourceProviderSettings.isEnabled("wikimedia-commons")) try {
-            val diagnosticStarted = SystemClock.elapsedRealtime()
-            val diagnosticBefore = results.length()
             val encoded = URLEncoder.encode("filemime:video $term", "UTF-8")
             val providerLimit = minOf(limit, SourceProviderSettings.limit("wikimedia-commons"))
             val url = "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=$encoded&gsrnamespace=6&gsrlimit=$providerLimit&prop=imageinfo&iiprop=url%7Cextmetadata&iiurlwidth=480&format=json"
@@ -101,15 +101,15 @@ object LocalDiscoveryService {
                 }
             }
             searched.put("wikimedia-commons")
-            SourceProviderDiagnostics.recordSuccess("wikimedia-commons", SystemClock.elapsedRealtime() - diagnosticStarted, results.length() - diagnosticBefore)
+            SourceProviderDiagnostics.recordSuccess("wikimedia-commons", SystemClock.elapsedRealtime() - diagnosticStartedWm, results.length() - diagnosticBeforeWm)
         } catch (error: Exception) {
             warnings.put("Wikimedia Commons: " + (error.message ?: "No se pudo consultar la fuente."))
-            SourceProviderDiagnostics.recordFailure("wikimedia-commons", SystemClock.elapsedRealtime() - diagnosticStarted, error.message ?: "Error de consulta")
+            SourceProviderDiagnostics.recordFailure("wikimedia-commons", SystemClock.elapsedRealtime() - diagnosticStartedWm, error.message ?: "Error de consulta")
         }
 
+        val diagnosticStartedNasa = SystemClock.elapsedRealtime()
+        val diagnosticBeforeNasa = results.length()
         if (SourceProviderSettings.isEnabled("nasa-media")) try {
-            val diagnosticStarted = SystemClock.elapsedRealtime()
-            val diagnosticBefore = results.length()
             val encoded = URLEncoder.encode(term, "UTF-8")
             val providerLimit = minOf(limit, SourceProviderSettings.limit("nasa-media"))
             val url = "https://images-api.nasa.gov/search?q=$encoded&media_type=video&page_size=$providerLimit"
@@ -145,16 +145,16 @@ object LocalDiscoveryService {
                 results.put(result)
             }
             searched.put("nasa-media-library")
-            SourceProviderDiagnostics.recordSuccess("nasa-media", SystemClock.elapsedRealtime() - diagnosticStarted, results.length() - diagnosticBefore)
+            SourceProviderDiagnostics.recordSuccess("nasa-media", SystemClock.elapsedRealtime() - diagnosticStartedNasa, results.length() - diagnosticBeforeNasa)
         } catch (error: Exception) {
             warnings.put("NASA Media Library: " + (error.message ?: "No se pudo consultar la fuente."))
-            SourceProviderDiagnostics.recordFailure("nasa-media", SystemClock.elapsedRealtime() - diagnosticStarted, error.message ?: "Error de consulta")
+            SourceProviderDiagnostics.recordFailure("nasa-media", SystemClock.elapsedRealtime() - diagnosticStartedNasa, error.message ?: "Error de consulta")
         }
 
         if (SourceProviderSettings.isEnabled("iptv-org-directory")) {
+            val diagnosticStartedIptv = SystemClock.elapsedRealtime()
+            val diagnosticBeforeIptv = results.length()
             try {
-                val diagnosticStarted = SystemClock.elapsedRealtime()
-                val diagnosticBefore = results.length()
                 val playlist = httpGet(SourceProviderRegistry.find("iptv-org-directory")!!.apiOrCatalogUrl)
                 var currentHeader: String? = null
                 var count = 0
@@ -194,10 +194,10 @@ object LocalDiscoveryService {
                     if (count >= minOf(SourceProviderSettings.limit("iptv-org-directory"), limit)) break
                 }
                 searched.put("iptv-org-directory")
-                SourceProviderDiagnostics.recordSuccess("iptv-org-directory", SystemClock.elapsedRealtime() - diagnosticStarted, results.length() - diagnosticBefore)
+                SourceProviderDiagnostics.recordSuccess("iptv-org-directory", SystemClock.elapsedRealtime() - diagnosticStartedIptv, results.length() - diagnosticBeforeIptv)
             } catch (error: Exception) {
                 warnings.put("IPTV-org: " + (error.message ?: "No se pudo consultar el directorio."))
-                SourceProviderDiagnostics.recordFailure("iptv-org-directory", SystemClock.elapsedRealtime() - diagnosticStarted, error.message ?: "Error de consulta")
+                SourceProviderDiagnostics.recordFailure("iptv-org-directory", SystemClock.elapsedRealtime() - diagnosticStartedIptv, error.message ?: "Error de consulta")
             }
         }
 
