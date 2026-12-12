@@ -221,6 +221,22 @@ class CatalogDatabase private constructor(context: Context) :
         val db = writableDatabase
         db.beginTransaction()
         try {
+            // Replace only rows imported from TVmaze; keep other providers' data intact.
+            db.delete(
+                "catalog_seasons",
+                "series_id=? AND id LIKE 'tvmaze:season:%'",
+                arrayOf(item.id)
+            )
+            db.delete(
+                "catalog_credits",
+                "media_id=? AND id LIKE ?",
+                arrayOf(item.id, "${item.id}:tvmaze:%")
+            )
+            db.delete(
+                "catalog_metadata_provenance",
+                "media_id=? AND provider_name=?",
+                arrayOf(item.id, "TVmaze")
+            )
             saveItem(item)
             seasons.forEach(::saveSeason)
             episodes.forEach(::saveEpisode)
