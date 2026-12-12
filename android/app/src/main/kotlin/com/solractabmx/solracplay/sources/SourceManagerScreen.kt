@@ -209,7 +209,8 @@ fun SourceManagerScreen(onBack: () -> Unit = {}) {
                             attribution = attribution.trim().ifBlank { null },
                             rightsStatus = rightsStatus,
                             checkedAt = if (checkResult?.success == true) System.currentTimeMillis() else null,
-                            playable = verifiedRights && checkResult?.success == true
+                            playable = verifiedRights && checkResult?.success == true,
+                            transportStatus = if (checkResult?.success == true) "ONLINE" else "UNKNOWN"
                         )
                         scope.launch(Dispatchers.IO) {
                             if (target.isEpisode) db.saveEpisodeSource(source) else db.saveSource(source)
