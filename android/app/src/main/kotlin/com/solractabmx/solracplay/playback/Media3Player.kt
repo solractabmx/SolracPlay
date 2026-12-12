@@ -13,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +51,7 @@ fun Media3Player(
 ) {
     val context = LocalContext.current
     val persistenceScope = rememberCoroutineScope()
+    val currentOnProgressSaved by rememberUpdatedState(onProgressSaved)
     var errorMessage by remember(sourceUrl) { mutableStateOf<String?>(null) }
 
     val parsedUri = remember(sourceUrl) { runCatching { Uri.parse(sourceUrl) }.getOrNull() }
@@ -89,7 +91,7 @@ fun Media3Player(
                 )
                 if (waitForIo) {
                     CatalogDatabase.get(context).saveEpisodeProgress(snapshot)
-                    onProgressSaved?.invoke(snapshot)
+                    currentOnProgressSaved?.invoke(snapshot)
                 } else {
                     persistenceScope.launch(Dispatchers.IO) {
                         CatalogDatabase.get(context).saveEpisodeProgress(snapshot)
