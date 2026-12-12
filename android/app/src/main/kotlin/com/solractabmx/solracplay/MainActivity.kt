@@ -24,6 +24,7 @@ import com.solractabmx.solracplay.discovery.DiscoveredMedia
 import com.solractabmx.solracplay.discovery.DiscoveryRepository
 import com.solractabmx.solracplay.discovery.DiscoveryResult
 import com.solractabmx.solracplay.playback.Media3Player
+import com.solractabmx.solracplay.server.LocalServerManager
 import kotlinx.coroutines.launch
 
 private val Ink = Color(0xFF090D18)
@@ -62,6 +63,7 @@ private val demoItems = listOf(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        LocalServerManager.start()
         setContent { SolracPlayApp() }
     }
 }
@@ -119,9 +121,6 @@ private fun DiscoveryCatalogScreen(
     categoryFilter: String?,
     onSelect: (MediaItem) -> Unit
 ) {
-    val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences("solracplay_settings", 0) }
-    var serverUrl by remember { mutableStateOf(prefs.getString("api_base_url", "") ?: "") }
     var query by remember { mutableStateOf("") }
     var response by remember { mutableStateOf<DiscoveryResult?>(null) }
     var loading by remember { mutableStateOf(false) }
@@ -143,12 +142,7 @@ private fun DiscoveryCatalogScreen(
         item {
             Text(heading, fontSize = 25.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(10.dp))
-            Text("Servidor API (URL HTTPS)", color = Color.LightGray, fontSize = 12.sp)
-            OutlinedTextField(
-                value = serverUrl, onValueChange = { serverUrl = it },
-                modifier = Modifier.fillMaxWidth(), singleLine = true,
-                placeholder = { Text("https://tu-servidor.com") }
-            )
+            Text("Servidor Ktor integrado · ${if (LocalServerManager.isRunning()) "Activo" else "Iniciando"}", color = Color(0xFF86EFAC), fontSize = 12.sp)
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 value = query, onValueChange = { query = it },
@@ -158,13 +152,12 @@ private fun DiscoveryCatalogScreen(
             Spacer(Modifier.height(8.dp))
             Button(
                 onClick = {
-                    prefs.edit().putString("api_base_url", serverUrl.trim().trimEnd('/')).apply()
                     loading = true
                     response = null
                     error = null
                     scope.launch {
                         try {
-                            response = DiscoveryRepository.search(serverUrl, query)
+                            response = DiscoveryRepository.search(LocalServerManager.BASE_URL, query)
                         } catch (e: Exception) {
                             error = e.message ?: "No se pudo consultar el servidor."
                         } finally {
@@ -172,7 +165,7 @@ private fun DiscoveryCatalogScreen(
                         }
                     }
                 },
-                enabled = !loading && query.trim().length >= 2 && serverUrl.isNotBlank(),
+                enabled = !loading && query.trim().length >= 2,
                 modifier = Modifier.fillMaxWidth()
             ) { Text(if (loading) "Buscando..." else "Buscar en fuentes abiertas") }
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -188,7 +181,7 @@ private fun DiscoveryCatalogScreen(
             Spacer(Modifier.height(8.dp))
             Text(
                 if (response == null)
-                    "Configura la URL HTTPS de tu servidor para buscar en Internet Archive, Wikimedia Commons y el directorio IPTV."
+                    "Busca en catálogos externos desde el servidor local. No necesitas configurar una cuenta ni contratar un backend."
                 else "Selecciona un resultado para consultar su ficha, procedencia y licencia.",
                 color = Color.LightGray, fontSize = 12.sp
             )
