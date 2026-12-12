@@ -47,8 +47,11 @@ object DiscoveryRepository {
         ) { "SolracPlay solo acepta su API Ktor local en este modo." }
         require(query.trim().length >= 2) { "Escribe al menos dos caracteres." }
         val cacheKey = "series:" + query.trim().lowercase()
-        if (!forceRefresh) DiscoveryCache.get(context, cacheKey, allowStale = false)?.let {
-            return@withContext it.copy(cacheStatus = "CACHE")
+        if (!forceRefresh) DiscoveryCache.get(context, cacheKey, allowStale = false)?.let { cached ->
+            return@withContext cached.copy(
+                results = DiscoveryMatcher.rank(query, cached.results),
+                cacheStatus = "CACHE"
+            )
         }
 
         val encoded = URLEncoder.encode(query.trim(), Charsets.UTF_8.name())
@@ -105,6 +108,7 @@ object DiscoveryRepository {
         } catch (error: Exception) {
             val stale = DiscoveryCache.get(context, cacheKey, allowStale = true)
             stale?.copy(
+                results = DiscoveryMatcher.rank(query, stale.results),
                 warnings = stale.warnings + ("Red no disponible; se muestran metadatos guardados: " + (error.message ?: "error de conexión")),
                 cacheStatus = "STALE"
             ) ?: throw error
@@ -187,6 +191,7 @@ object DiscoveryRepository {
         } catch (error: Exception) {
             val stale = DiscoveryCache.get(context, cacheKey, allowStale = true)
             stale?.copy(
+                results = DiscoveryMatcher.rank(query, stale.results),
                 warnings = stale.warnings + ("Sin conexión; se muestran metadatos guardados: " + (error.message ?: "error de conexión")),
                 cacheStatus = "STALE"
             ) ?: throw error
