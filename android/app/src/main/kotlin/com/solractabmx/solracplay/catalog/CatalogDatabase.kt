@@ -220,9 +220,10 @@ class CatalogDatabase private constructor(context: Context) :
             putNullable("release_date", episode.releaseDate)
             putNullable("provider_page_url", episode.providerPageUrl)
         }
-        writableDatabase.insertWithOnConflict(
-            "catalog_episodes", null, values, SQLiteDatabase.CONFLICT_REPLACE
-        )
+        val db = writableDatabase
+        // Updating an existing episode in place preserves its child source rows.
+        db.insertWithOnConflict("catalog_episodes", null, values, SQLiteDatabase.CONFLICT_IGNORE)
+        db.update("catalog_episodes", values, "id=?", arrayOf(episode.id))
     }
 
     fun saveSource(source: CatalogSource) {
@@ -272,12 +273,8 @@ class CatalogDatabase private constructor(context: Context) :
         val db = writableDatabase
         db.beginTransaction()
         try {
-            // Replace only rows imported from TVmaze; keep other providers' data intact.
-            db.delete(
-                "catalog_seasons",
-                "series_id=? AND id LIKE 'tvmaze:season:%'",
-                arrayOf(item.id)
-            )
+            // Upsert stable TVmaze IDs first so unchanged episode rows and their
+            // manually registered source records survive metadata refreshes.
             db.delete(
                 "catalog_credits",
                 "media_id=? AND id LIKE ?",
@@ -291,6 +288,33 @@ class CatalogDatabase private constructor(context: Context) :
             saveItem(item)
             seasons.forEach(::saveSeason)
             episodes.forEach(::saveEpisode)
+
+            val episodeIds = episodes.map { it.id }.distinct()
+            if (episodeIds.isEmpty()) {
+                db.delete("catalog_episodes", "series_id=? AND id LIKE 'tvmaze:episode:%'", arrayOf(item.id))
+            } else {
+                val placeholders = episodeIds.joinToString(",") { "?" }
+                val args = arrayOf(item.id) + episodeIds.toTypedArray()
+                db.delete(
+                    "catalog_episodes",
+                    "series_id=? AND id LIKE 'tvmaze:episode:%' AND id NOT IN ($placeholders)",
+                    args
+                )
+            }
+
+            val seasonIds = seasons.map { it.id }.distinct()
+            if (seasonIds.isEmpty()) {
+                db.delete("catalog_seasons", "series_id=? AND id LIKE 'tvmaze:season:%'", arrayOf(item.id))
+            } else {
+                val placeholders = seasonIds.joinToString(",") { "?" }
+                val args = arrayOf(item.id) + seasonIds.toTypedArray()
+                db.delete(
+                    "catalog_seasons",
+                    "series_id=? AND id LIKE 'tvmaze:season:%' AND id NOT IN ($placeholders)",
+                    args
+                )
+            }
+
             credits.forEach(::saveCredit)
             saveMetadataProvenance(provenance)
             db.setTransactionSuccessful()
