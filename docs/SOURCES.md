@@ -87,3 +87,16 @@ Si cualquiera de estos requisitos falta, la fuente se guarda bloqueada. Los enla
 
 ## Motor de descubrimiento y relevancia (0.11.0)
 La búsqueda Android consulta el API Ktor local, normaliza los resultados y los ordena por coincidencia textual con el título y la sinopsis. La puntuación solo mide relevancia de búsqueda: no es una calificación de calidad, legitimidad ni autorización. Se eliminan IDs duplicados dentro de una respuesta y se conserva el candidato con mejor puntuación. La capa Android fuerza `REVIEW_REQUIRED` y `playable=false` para resultados recibidos de la API, de modo que una respuesta remota no pueda habilitar reproducción por sí sola. Las URLs de página y póster externas se aceptan únicamente si son HTTPS y no incluyen credenciales. Las coincidencias siguen requiriendo revisión individual de derechos y comprobación técnica antes de cualquier reproducción.
+
+
+## Registro unificado de proveedores (0.12.0)
+La app Android mantiene un registro central en `SourceProviderRegistry`. Cada proveedor declara ID estable, nombre, categoría, página principal, endpoint/lista, atribución, habilitación predeterminada, límite de resultados y si requiere revisión de derechos por elemento. La API local expone el inventario en `GET /api/discovery/providers`; la búsqueda consulta los adaptadores habilitados.
+
+Proveedores registrados:
+- Internet Archive: catálogo audiovisual, hasta 30 resultados.
+- Wikimedia Commons: archivos audiovisuales con metadatos de licencia y atribución, hasta 30 resultados.
+- NASA Image and Video Library: material científico y espacial; revisar derechos de terceros, hasta 30 resultados.
+- IPTV-org: directorio comunitario de canales de México; los candidatos solo muestran la ficha del directorio y no exponen el stream al reproductor.
+- TVmaze: metadatos de series bajo CC BY-SA 4.0, consultados mediante el flujo separado de series.
+
+La habilitación de un proveedor solo controla si se consulta su catálogo. No es un interruptor de autorización. Los resultados de IPTV, Internet Archive, Wikimedia y NASA continúan con `REVIEW_REQUIRED` y `playable=false`. Los streams de listas IPTV no se entregan a Media3. Para cualquier reproducción futura se exige autorización documentada y verificación técnica individual.
