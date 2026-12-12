@@ -73,7 +73,8 @@ data class CatalogSource(
     val attribution: String? = null,
     val rightsStatus: RightsStatus = RightsStatus.REVIEW_REQUIRED,
     val checkedAt: Long? = null,
-    val playable: Boolean = false
+    val playable: Boolean = false,
+    val transportStatus: String = "UNKNOWN"
 )
 
 data class CatalogFilter(
