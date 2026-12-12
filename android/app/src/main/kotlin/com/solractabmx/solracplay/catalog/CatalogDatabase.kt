@@ -10,7 +10,7 @@ import android.database.sqlite.SQLiteOpenHelper
  * so catalog schema changes cannot erase a user's personal library.
  */
 class CatalogDatabase private constructor(context: Context) :
-    SQLiteOpenHelper(context.applicationContext, "solracplay_catalog.db", null, 3) {
+    SQLiteOpenHelper(context.applicationContext, "solracplay_catalog.db", null, 4) {
 
     override fun onConfigure(db: SQLiteDatabase) {
         db.setForeignKeyConstraintsEnabled(true)
@@ -99,11 +99,33 @@ class CatalogDatabase private constructor(context: Context) :
         db.execSQL("CREATE INDEX catalog_source_media_idx ON catalog_sources(media_id)")
         createMetadataProvenanceTable(db)
         createEpisodeProgressTable(db)
+        createEpisodeSourcesTable(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createMetadataProvenanceTable(db)
         if (oldVersion < 3) createEpisodeProgressTable(db)
+        if (oldVersion < 4) createEpisodeSourcesTable(db)
+    }
+
+    private fun createEpisodeSourcesTable(db: SQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS catalog_episode_sources (
+                id TEXT PRIMARY KEY,
+                episode_id TEXT NOT NULL,
+                provider_name TEXT NOT NULL,
+                page_url TEXT NOT NULL,
+                stream_url TEXT,
+                license_name TEXT NOT NULL DEFAULT 'No especificada',
+                license_url TEXT,
+                attribution TEXT,
+                rights_status TEXT NOT NULL DEFAULT 'REVIEW_REQUIRED',
+                checked_at INTEGER,
+                playable INTEGER NOT NULL DEFAULT 0,
+                FOREIGN KEY(episode_id) REFERENCES catalog_episodes(id) ON DELETE CASCADE
+            )
+        """.trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS catalog_episode_source_idx ON catalog_episode_sources(episode_id)")
     }
 
     private fun createEpisodeProgressTable(db: SQLiteDatabase) {
@@ -464,6 +486,59 @@ class CatalogDatabase private constructor(context: Context) :
         writableDatabase.delete(
             "episode_playback_progress", "episode_id=?", arrayOf(episodeId)
         )
+    }
+
+    fun saveEpisodeSource(source: CatalogSource) {
+        val rightsVerified = source.rightsStatus in setOf(
+            RightsStatus.VERIFIED_PUBLIC_DOMAIN,
+            RightsStatus.VERIFIED_OPEN_LICENSE,
+            RightsStatus.AUTHORIZED_PROVIDER
+        )
+        val secureEvidence = source.pageUrl.startsWith("https://", ignoreCase = true) &&
+            source.licenseUrl?.startsWith("https://", ignoreCase = true) == true &&
+            source.streamUrl?.startsWith("https://", ignoreCase = true) == true &&
+            source.checkedAt != null
+        val values = ContentValues().apply {
+            put("id", source.id)
+            put("episode_id", source.mediaId)
+            put("provider_name", source.providerName)
+            put("page_url", source.pageUrl)
+            putNullable("stream_url", source.streamUrl)
+            put("license_name", source.licenseName)
+            putNullable("license_url", source.licenseUrl)
+            putNullable("attribution", source.attribution)
+            put("rights_status", source.rightsStatus.wireValue)
+            putNullable("checked_at", source.checkedAt)
+            put("playable", if (source.playable && rightsVerified && secureEvidence) 1 else 0)
+        }
+        writableDatabase.insertWithOnConflict(
+            "catalog_episode_sources", null, values, SQLiteDatabase.CONFLICT_REPLACE
+        )
+    }
+
+    fun getEpisodeSources(episodeId: String): List<CatalogSource> {
+        val result = mutableListOf<CatalogSource>()
+        readableDatabase.query(
+            "catalog_episode_sources", null, "episode_id=?", arrayOf(episodeId),
+            null, null, "checked_at DESC"
+        ).use { cursor ->
+            while (cursor.moveToNext()) result += CatalogSource(
+                id = cursor.getString(cursor.getColumnIndexOrThrow("id")),
+                mediaId = cursor.getString(cursor.getColumnIndexOrThrow("episode_id")),
+                providerName = cursor.getString(cursor.getColumnIndexOrThrow("provider_name")),
+                pageUrl = cursor.getString(cursor.getColumnIndexOrThrow("page_url")),
+                streamUrl = cursor.getString(cursor.getColumnIndexOrThrow("stream_url")),
+                licenseName = cursor.getString(cursor.getColumnIndexOrThrow("license_name")),
+                licenseUrl = cursor.getString(cursor.getColumnIndexOrThrow("license_url")),
+                attribution = cursor.getString(cursor.getColumnIndexOrThrow("attribution")),
+                rightsStatus = runCatching {
+                    RightsStatus.valueOf(cursor.getString(cursor.getColumnIndexOrThrow("rights_status")))
+                }.getOrDefault(RightsStatus.REVIEW_REQUIRED),
+                checkedAt = cursor.getNullableLong("checked_at"),
+                playable = cursor.getInt(cursor.getColumnIndexOrThrow("playable")) == 1
+            )
+        }
+        return result
     }
 
     fun getSources(mediaId: String): List<CatalogSource> {
