@@ -236,7 +236,8 @@ class CatalogDatabase private constructor(context: Context) :
             source.licenseUrl?.startsWith("https://", ignoreCase = true) == true &&
             source.streamUrl?.startsWith("https://", ignoreCase = true) == true &&
             source.checkedAt != null
-        val canPlay = source.playable && rightsVerified && secureEvidence
+        val transportOnline = source.transportStatus == "ONLINE"
+        val canPlay = source.playable && rightsVerified && secureEvidence && transportOnline
         val values = ContentValues().apply {
             put("id", source.id)
             put("media_id", source.mediaId)
@@ -249,7 +250,7 @@ class CatalogDatabase private constructor(context: Context) :
             put("rights_status", source.rightsStatus.wireValue)
             putNullable("checked_at", source.checkedAt)
             put("playable", if (canPlay) 1 else 0)
-            put("transport_status", if (source.checkedAt != null) "ONLINE" else source.transportStatus)
+            put("transport_status", source.transportStatus)
         }
         writableDatabase.insertWithOnConflict(
             "catalog_sources", null, values, SQLiteDatabase.CONFLICT_REPLACE
@@ -517,7 +518,7 @@ class CatalogDatabase private constructor(context: Context) :
             putNullable("attribution", source.attribution)
             put("rights_status", source.rightsStatus.wireValue)
             putNullable("checked_at", source.checkedAt)
-            put("playable", if (source.playable && rightsVerified && secureEvidence) 1 else 0)
+            put("playable", if (source.playable && rightsVerified && secureEvidence && source.transportStatus == "ONLINE") 1 else 0)
             put("transport_status", if (source.checkedAt != null) "ONLINE" else source.transportStatus)
         }
         writableDatabase.insertWithOnConflict(
@@ -606,7 +607,7 @@ class CatalogDatabase private constructor(context: Context) :
             current.licenseUrl?.startsWith("https://", true) == true &&
             current.streamUrl?.startsWith("https://", true) == true &&
             current.licenseName.isNotBlank()
-        val keepPlayable = current.playable && transportHealthy && rightsVerified && evidenceComplete
+        val keepPlayable = transportHealthy && rightsVerified && evidenceComplete
         val values = ContentValues().apply {
             put("checked_at", System.currentTimeMillis())
             put("playable", if (keepPlayable) 1 else 0)
