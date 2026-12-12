@@ -435,7 +435,11 @@ private fun DiscoveryCatalogScreen(
                     error = null
                     scope.launch {
                         try {
-                            val searchResult = DiscoveryRepository.search(LocalServerManager.BASE_URL, query)
+                            val searchResult = if (categoryFilter == "series") {
+                                DiscoveryRepository.searchSeries(LocalServerManager.BASE_URL, query)
+                            } else {
+                                DiscoveryRepository.search(LocalServerManager.BASE_URL, query)
+                            }
                             CatalogRepository.cacheDiscovery(context, searchResult.results)
                             response = searchResult
                         } catch (e: Exception) {
