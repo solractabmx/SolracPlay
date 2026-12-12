@@ -10,7 +10,7 @@ import android.database.sqlite.SQLiteOpenHelper
  * so catalog schema changes cannot erase a user's personal library.
  */
 class CatalogDatabase private constructor(context: Context) :
-    SQLiteOpenHelper(context.applicationContext, "solracplay_catalog.db", null, 2) {
+    SQLiteOpenHelper(context.applicationContext, "solracplay_catalog.db", null, 3) {
 
     override fun onConfigure(db: SQLiteDatabase) {
         db.setForeignKeyConstraintsEnabled(true)
@@ -98,10 +98,29 @@ class CatalogDatabase private constructor(context: Context) :
         db.execSQL("CREATE INDEX catalog_episode_idx ON catalog_episodes(season_id, episode_number)")
         db.execSQL("CREATE INDEX catalog_source_media_idx ON catalog_sources(media_id)")
         createMetadataProvenanceTable(db)
+        createEpisodeProgressTable(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createMetadataProvenanceTable(db)
+        if (oldVersion < 3) createEpisodeProgressTable(db)
+    }
+
+    private fun createEpisodeProgressTable(db: SQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS episode_playback_progress (
+                episode_id TEXT PRIMARY KEY,
+                series_id TEXT NOT NULL,
+                position_ms INTEGER NOT NULL DEFAULT 0,
+                duration_ms INTEGER NOT NULL DEFAULT 0,
+                completed INTEGER NOT NULL DEFAULT 0,
+                last_watched_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL,
+                FOREIGN KEY(series_id) REFERENCES catalog_items(id) ON DELETE CASCADE
+            )
+        """.trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS episode_progress_series_idx ON episode_playback_progress(series_id, last_watched_at DESC)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS episode_progress_recent_idx ON episode_playback_progress(last_watched_at DESC)")
     }
 
     private fun createMetadataProvenanceTable(db: SQLiteDatabase) {
@@ -389,6 +408,64 @@ class CatalogDatabase private constructor(context: Context) :
         return result
     }
 
+    /**
+     * Stores progress for an episode. Episode IDs are stable provider IDs; no
+     * episode FK is used so a refreshed metadata snapshot preserves progress.
+     */
+    fun saveEpisodeProgress(progress: EpisodePlaybackProgress) {
+        val now = System.currentTimeMillis()
+        val values = ContentValues().apply {
+            put("episode_id", progress.episodeId)
+            put("series_id", progress.seriesId)
+            put("position_ms", progress.positionMs.coerceAtLeast(0L))
+            put("duration_ms", progress.durationMs.coerceAtLeast(0L))
+            put("completed", if (progress.completed) 1 else 0)
+            put("last_watched_at", progress.lastWatchedAt)
+            put("updated_at", now)
+        }
+        writableDatabase.insertWithOnConflict(
+            "episode_playback_progress", null, values, SQLiteDatabase.CONFLICT_REPLACE
+        )
+    }
+
+    fun getEpisodeProgress(episodeId: String): EpisodePlaybackProgress? {
+        readableDatabase.query(
+            "episode_playback_progress", null, "episode_id=?", arrayOf(episodeId),
+            null, null, null, "1"
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) return null
+            return cursor.toEpisodePlaybackProgress()
+        }
+    }
+
+    fun getSeriesProgress(seriesId: String): List<EpisodePlaybackProgress> {
+        val result = mutableListOf<EpisodePlaybackProgress>()
+        readableDatabase.query(
+            "episode_playback_progress", null, "series_id=?", arrayOf(seriesId),
+            null, null, "last_watched_at DESC"
+        ).use { cursor ->
+            while (cursor.moveToNext()) result += cursor.toEpisodePlaybackProgress()
+        }
+        return result
+    }
+
+    fun getRecentEpisodeProgress(limit: Int = 8): List<EpisodePlaybackProgress> {
+        val result = mutableListOf<EpisodePlaybackProgress>()
+        readableDatabase.query(
+            "episode_playback_progress", null, null, null,
+            null, null, "last_watched_at DESC", limit.coerceIn(1, 50).toString()
+        ).use { cursor ->
+            while (cursor.moveToNext()) result += cursor.toEpisodePlaybackProgress()
+        }
+        return result
+    }
+
+    fun clearEpisodeProgress(episodeId: String) {
+        writableDatabase.delete(
+            "episode_playback_progress", "episode_id=?", arrayOf(episodeId)
+        )
+    }
+
     fun getSources(mediaId: String): List<CatalogSource> {
         val result = mutableListOf<CatalogSource>()
         readableDatabase.query(
@@ -441,6 +518,16 @@ class CatalogDatabase private constructor(context: Context) :
     private fun android.content.ContentValues.putNullable(key: String, value: Long?) {
         if (value == null) putNull(key) else put(key, value)
     }
+
+    private fun android.database.Cursor.toEpisodePlaybackProgress() = EpisodePlaybackProgress(
+        episodeId = getString(getColumnIndexOrThrow("episode_id")),
+        seriesId = getString(getColumnIndexOrThrow("series_id")),
+        positionMs = getLong(getColumnIndexOrThrow("position_ms")),
+        durationMs = getLong(getColumnIndexOrThrow("duration_ms")),
+        completed = getInt(getColumnIndexOrThrow("completed")) == 1,
+        lastWatchedAt = getLong(getColumnIndexOrThrow("last_watched_at")),
+        updatedAt = getLong(getColumnIndexOrThrow("updated_at"))
+    )
 
     private fun android.database.Cursor.getNullableInt(column: String): Int? {
         val index = getColumnIndexOrThrow(column)
