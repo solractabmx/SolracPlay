@@ -30,7 +30,7 @@ object LocalServerManager {
                 }
                 get("/api/health") {
                     call.respondText(
-                        """{"status":"ok","service":"SolracPlay Local API","version":"0.5.0"}""",
+                        """{"status":"ok","service":"SolracPlay Local API","version":"0.6.0"}""",
                         ContentType.Application.Json
                     )
                 }
@@ -54,6 +54,41 @@ object LocalServerManager {
                             .put("results", JSONArray())
                             .put("warnings", JSONArray().put(
                                 error.message ?: "No se pudieron consultar los metadatos."
+                            ))
+                            .toString()
+                    }
+                    call.respondText(response, ContentType.Application.Json)
+                }
+                get("/api/series/search") {
+                    val query = call.request.queryParameters["q"].orEmpty()
+                    val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 5
+                    val response = runCatching {
+                        TvmazeSeriesProvider.search(query, limit)
+                    }.getOrElse { error ->
+                        JSONObject()
+                            .put("provider", "TVmaze")
+                            .put("results", JSONArray())
+                            .put("warnings", JSONArray().put(
+                                error.message ?: "No se pudieron buscar series."
+                            ))
+                            .toString()
+                    }
+                    call.respondText(response, ContentType.Application.Json)
+                }
+                get("/api/series/details") {
+                    val id = call.request.queryParameters["id"]?.toIntOrNull() ?: -1
+                    val response = runCatching {
+                        TvmazeSeriesProvider.details(id)
+                    }.getOrElse { error ->
+                        JSONObject()
+                            .put("provider", "TVmaze")
+                            .put("show", JSONObject())
+                            .put("seasons", JSONArray())
+                            .put("episodes", JSONArray())
+                            .put("cast", JSONArray())
+                            .put("crew", JSONArray())
+                            .put("warnings", JSONArray().put(
+                                error.message ?: "No se pudieron cargar temporadas y episodios."
                             ))
                             .toString()
                     }
