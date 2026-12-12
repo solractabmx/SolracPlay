@@ -30,7 +30,7 @@ object LocalServerManager {
                 }
                 get("/api/health") {
                     call.respondText(
-                        """{"status":"ok","service":"SolracPlay Local API","version":"0.10.0"}""",
+                        """{"status":"ok","service":"SolracPlay Local API","version":"0.13.0"}""",
                         ContentType.Application.Json
                     )
                 }
@@ -45,14 +45,17 @@ object LocalServerManager {
                                 .put("homepage", provider.homepage)
                                 .put("catalogUrl", provider.apiOrCatalogUrl)
                                 .put("attribution", provider.attribution)
-                                .put("enabled", provider.enabledByDefault)
-                                .put("maxResultsPerSearch", provider.maxResultsPerSearch)
+                                .put("enabled", SourceProviderSettings.isEnabled(provider.id))
+                                .put("defaultEnabled", provider.enabledByDefault)
+                                .put("maxResultsPerSearch", SourceProviderSettings.limit(provider.id))
+                                .put("maxAllowedResults", provider.maxResultsPerSearch)
                                 .put("requiresItemRightsReview", provider.requiresItemRightsReview)
                         )
                     }
                     call.respondText(
                         JSONObject().put("providers", providers)
                             .put("policy", "Metadata discovery only; no provider enables playback.")
+                            .put("settingsStorage", "local-device")
                             .toString(),
                         ContentType.Application.Json
                     )
