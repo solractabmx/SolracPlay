@@ -150,7 +150,7 @@ fun SolracPlayApp() {
                                 },
                                 onOpenMedia = { selected = it }
                             )
-                            else -> DiscoveryCatalogScreen("Descubre", null) { media ->
+                            else -> DiscoveryCatalogScreen("Descubre", null, preferences.recommendationsEnabled) { media ->
                                 LocalLibraryDatabase.get(context).recordHistory(media.id, media.title, media.category, media.year, media.providerPageUrl)
                                 selected = media
                             }
@@ -261,7 +261,7 @@ private fun MoreScreen(
                 TextButton(onClick = {
                     RecommendationProfile.clear(context)
                     onPreferencesChange(preferences.copy(recommendationsEnabled = true))
-                }) { Text("Reiniciar aprendizaje de recomendaciones") }
+                }) { Text("Borrar aprendizaje de búsquedas") }
                 PreferenceSwitch("Abrir fuentes externas con validación", preferences.safeExternalLinks) {
                     onPreferencesChange(preferences.copy(safeExternalLinks = it))
                 }
@@ -388,6 +388,7 @@ private fun PreferenceSwitch(label: String, checked: Boolean, onChecked: (Boolea
 private fun DiscoveryCatalogScreen(
     heading: String,
     categoryFilter: String?,
+    recommendationsEnabled: Boolean = true,
     onSelect: (MediaItem) -> Unit
 ) {
     val context = LocalContext.current
@@ -448,7 +449,7 @@ private fun DiscoveryCatalogScreen(
         }.map { it.toMediaItem() }
     }
     val recommendationEntries = remember(response, query, preferences.recommendationsEnabled) {
-        if (heading == "Descubre" && query.isBlank()) CatalogRepository.recommendations(context, 12, preferences.recommendationsEnabled)
+        if (heading == "Descubre" && query.isBlank()) CatalogRepository.recommendations(context, 12, recommendationsEnabled)
         else emptyList()
     }
     val recommendationReasons = remember(recommendationEntries) {
@@ -595,8 +596,11 @@ private fun DiscoveryCatalogScreen(
                     Text(media.year, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                 }
             }
+        }
+        if (heading == "Descubre" && query.isBlank() && displayed.isNotEmpty()) {
             item {
-                Text("RECOMENDADO PARA TI", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text(if (recommendationsEnabled) "RECOMENDADO PARA TI" else "DESCUBRIMIENTO GENERAL",
+                    color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             }
         }
         if (displayed.isEmpty()) {
