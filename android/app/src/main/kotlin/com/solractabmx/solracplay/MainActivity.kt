@@ -375,6 +375,10 @@ private fun DiscoveryCatalogScreen(
         if (heading == "Descubre" && query.isBlank()) CatalogRepository.recommendations(context, 12)
             .map { it.toMediaItem() } else emptyList()
     }
+    val continueItems = remember(response, query) {
+        if (heading == "Descubre" && query.isBlank()) CatalogRepository.continueExploring(context, 8)
+            .map { it.toMediaItem() } else emptyList()
+    }
     val displayed = if (heading == "Descubre" && query.isBlank() && response == null) {
         (recommendations + localFound).distinctBy { it.id }.take(30)
     } else {
@@ -462,6 +466,20 @@ private fun DiscoveryCatalogScreen(
                 else "Selecciona un resultado para consultar su ficha, procedencia y licencia.",
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f), fontSize = 12.sp
             )
+        }
+        if (continueItems.isNotEmpty()) {
+            item {
+                Text("CONTINUAR EXPLORANDO", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            }
+            items(continueItems, key = { "continue-${it.id}" }) { media ->
+                TextButton(onClick = { onSelect(media) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(media.title, modifier = Modifier.weight(1f), maxLines = 1)
+                    Text(media.year, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                }
+            }
+            item {
+                Text("RECOMENDADO PARA TI", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            }
         }
         if (displayed.isEmpty()) {
             item {
