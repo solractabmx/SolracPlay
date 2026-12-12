@@ -47,10 +47,11 @@ Implementado en esta etapa:
 - Temas oscuro, claro y sistema.
 - Base SQLite local para historial y favoritos.
 - Acción para guardar/quitar favoritos desde la ficha.
-- Resumen de historial y favoritos en el apartado Más.
+- Historial local consultable y opción para borrarlo.
+- Favoritos consultables y opción para quitarlos desde el apartado Más.
 
 Pendiente:
-- Localización real de todos los textos de la interfaz.
+- Aplicar el idioma elegido a todos los textos de la interfaz (por ahora la preferencia se guarda, pero la traducción integral está pendiente).
 - Vistas completas y gestión del historial/favoritos.
 - Catálogo unificado de series, temporadas, episodios y documentales.
 - Recomendaciones, filtros y novedades.
