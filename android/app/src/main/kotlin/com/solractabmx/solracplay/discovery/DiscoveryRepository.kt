@@ -1,5 +1,6 @@
 package com.solractabmx.solracplay.discovery
 
+import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -31,11 +32,12 @@ data class DiscoveredMedia(
 data class DiscoveryResult(
     val results: List<DiscoveredMedia>,
     val providersSearched: List<String>,
-    val warnings: List<String>
+    val warnings: List<String>,
+    val cacheStatus: String = "NETWORK"
 )
 
 object DiscoveryRepository {
-    suspend fun searchSeries(baseUrl: String, query: String): DiscoveryResult = withContext(Dispatchers.IO) {
+    suspend fun searchSeries(context: Context, baseUrl: String, query: String, forceRefresh: Boolean = false): DiscoveryResult = withContext(Dispatchers.IO) {
         val normalizedBase = baseUrl.trim().trimEnd('/')
         val localApi = URL(normalizedBase)
         require(
@@ -44,6 +46,10 @@ object DiscoveryRepository {
                 (localApi.port == 8787 || localApi.port == -1)
         ) { "SolracPlay solo acepta su API Ktor local en este modo." }
         require(query.trim().length >= 2) { "Escribe al menos dos caracteres." }
+        val cacheKey = "series:" + query.trim().lowercase()
+        if (!forceRefresh) DiscoveryCache.get(context, cacheKey, allowStale = false)?.let {
+            return@withContext it.copy(cacheStatus = "CACHE")
+        }
 
         val encoded = URLEncoder.encode(query.trim(), Charsets.UTF_8.name())
         val connection = (URL("$normalizedBase/api/series/search?q=$encoded&limit=8")
@@ -89,17 +95,25 @@ object DiscoveryRepository {
                     )
                 }
             }
-            DiscoveryResult(
+            val result = DiscoveryResult(
                 results = DiscoveryMatcher.rank(query, items),
                 providersSearched = listOf("tvmaze"),
                 warnings = json.optStringArray("warnings")
             )
+            DiscoveryCache.put(context, cacheKey, result)
+            result
+        } catch (error: Exception) {
+            val stale = DiscoveryCache.get(context, cacheKey, allowStale = true)
+            stale?.copy(
+                warnings = stale.warnings + ("Red no disponible; se muestran metadatos guardados: " + (error.message ?: "error de conexión")),
+                cacheStatus = "STALE"
+            ) ?: throw error
         } finally {
             connection.disconnect()
         }
     }
 
-    suspend fun search(baseUrl: String, query: String): DiscoveryResult = withContext(Dispatchers.IO) {
+    suspend fun search(context: Context, baseUrl: String, query: String, forceRefresh: Boolean = false): DiscoveryResult = withContext(Dispatchers.IO) {
         val normalizedBase = baseUrl.trim().trimEnd('/')
         val localApi = URL(normalizedBase)
         require(
@@ -110,6 +124,10 @@ object DiscoveryRepository {
             "SolracPlay solo acepta su API Ktor local en este modo."
         }
         require(query.trim().length >= 2) { "Escribe al menos dos caracteres." }
+        val cacheKey = "discovery:" + query.trim().lowercase()
+        if (!forceRefresh) DiscoveryCache.get(context, cacheKey, allowStale = false)?.let {
+            return@withContext it.copy(cacheStatus = "CACHE")
+        }
 
         val encodedQuery = URLEncoder.encode(query.trim(), Charsets.UTF_8.name())
         val connection = (URL("$normalizedBase/api/discovery/search?q=$encodedQuery&limit=20")
@@ -159,11 +177,19 @@ object DiscoveryRepository {
                     }
                 }
             }
-            DiscoveryResult(
+            val result = DiscoveryResult(
                 results = DiscoveryMatcher.rank(query, results),
                 providersSearched = json.optStringArray("providersSearched"),
                 warnings = json.optStringArray("warnings")
             )
+            DiscoveryCache.put(context, cacheKey, result)
+            result
+        } catch (error: Exception) {
+            val stale = DiscoveryCache.get(context, cacheKey, allowStale = true)
+            stale?.copy(
+                warnings = stale.warnings + ("Sin conexión; se muestran metadatos guardados: " + (error.message ?: "error de conexión")),
+                cacheStatus = "STALE"
+            ) ?: throw error
         } finally {
             connection.disconnect()
         }
