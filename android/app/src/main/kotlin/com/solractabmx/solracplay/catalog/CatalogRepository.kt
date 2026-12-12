@@ -51,6 +51,13 @@ object CatalogRepository {
         }
     }
 
+    fun continueExploring(context: Context, limit: Int = 8): List<CatalogItem> {
+        val library = LocalLibraryDatabase.get(context)
+        val ids = library.getHistory(limit.coerceIn(1, 30)).map { it.mediaId }
+        val byId = CatalogDatabase.get(context).getItemsByIds(ids).associateBy { it.id }
+        return ids.mapNotNull { byId[it] }.take(limit)
+    }
+
     fun recommendations(context: Context, limit: Int = 12): List<CatalogItem> {
         val catalog = CatalogDatabase.get(context)
         val library = LocalLibraryDatabase.get(context)
