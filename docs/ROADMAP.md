@@ -167,3 +167,13 @@ The user requested to defer compilation until the project has a fuller feature s
 - Cache only catalogue metadata and provenance fields; never store stream URLs or playback authorization.
 - Force cached records to REVIEW_REQUIRED and playable=false.
 - Android versionCode 10 / versionName 0.16.0. Compilation and device validation remain deferred.
+
+
+## Milestone 0.17.0 — local personalized recommendations
+- Learn from favorites, recent history, episode viewing progress, and normalized search terms without a hosted profile or paid AI service.
+- Give favorites stronger weight than browsing history; use genre, language, country, and media kind only when catalog metadata exists.
+- Explain each recommendation and cap repeated genres/providers to improve variety.
+- Exclude items already in favorites/history; cold start uses general discovery rather than fabricated preferences.
+- Add local opt-out and a control to clear learned search terms. Existing favorites/history are never deleted by this action.
+- Recommendation ranking never changes rights status, license evidence, source health, or playback eligibility.
+- Android versionCode 11 / versionName 0.17.0. Compilation and device validation remain deferred.
