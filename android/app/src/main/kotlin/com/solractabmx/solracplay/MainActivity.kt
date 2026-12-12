@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import com.solractabmx.solracplay.data.LocalLibraryDatabase
 import com.solractabmx.solracplay.catalog.CatalogDatabase
 import com.solractabmx.solracplay.catalog.CatalogCredit
+import com.solractabmx.solracplay.catalog.CatalogMetadataProvenance
 import com.solractabmx.solracplay.catalog.CatalogFilter
 import com.solractabmx.solracplay.catalog.CatalogItem
 import com.solractabmx.solracplay.catalog.CatalogRepository
@@ -39,6 +40,7 @@ import com.solractabmx.solracplay.server.LocalServerManager
 import com.solractabmx.solracplay.metadata.MetadataCandidate
 import com.solractabmx.solracplay.metadata.MetadataRepository
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val Ink = Color(0xFF090D18)
 private val Panel = Color(0xFF171F31)
@@ -586,6 +588,7 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
     val seasons = remember(media.id) { catalogEntry?.let { catalog.getSeasons(it.id) }.orEmpty() }
     val credits = remember(media.id) { catalog.getCredits(media.id) }
     val sources = remember(media.id) { catalog.getSources(media.id) }
+    val metadataSources = remember(media.id) { catalog.getMetadataProvenance(media.id) }
     val scope = rememberCoroutineScope()
     var metadataCandidates by remember(media.id) { mutableStateOf<List<MetadataCandidate>>(emptyList()) }
     var selectedMetadata by remember(media.id) { mutableStateOf<MetadataCandidate?>(null) }
@@ -693,37 +696,54 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
                                     providerId = media.providerName,
                                     providerPageUrl = media.providerPageUrl
                                 )
-                                catalog.saveItem(
-                                    base.copy(
-                                        originalTitle = candidate.originalTitle.ifBlank { base.originalTitle },
-                                        year = candidate.releaseDate.take(4).toIntOrNull() ?: base.year,
-                                        country = candidate.countries.firstOrNull().orEmpty().ifBlank { base.country },
-                                        genres = candidate.genres.ifEmpty { base.genres }
-                                    )
-                                )
-                                candidate.cast.forEachIndexed { index, name ->
-                                    catalog.saveCredit(
-                                        CatalogCredit(
-                                            id = "${media.id}:wikidata:cast:$index",
-                                            mediaId = media.id,
-                                            name = name,
-                                            role = "Reparto",
-                                            sortOrder = index
+                                scope.launch {
+                                    withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                        catalog.saveItem(
+                                            base.copy(
+                                                originalTitle = candidate.originalTitle.ifBlank { base.originalTitle },
+                                                year = candidate.releaseDate.take(4).toIntOrNull() ?: base.year,
+                                                country = candidate.countries.firstOrNull().orEmpty().ifBlank { base.country },
+                                                genres = candidate.genres.ifEmpty { base.genres }
+                                            )
                                         )
-                                    )
-                                }
-                                candidate.directors.forEachIndexed { index, name ->
-                                    catalog.saveCredit(
-                                        CatalogCredit(
-                                            id = "${media.id}:wikidata:director:$index",
-                                            mediaId = media.id,
-                                            name = name,
-                                            role = "Dirección",
-                                            sortOrder = index
+                                        candidate.cast.forEachIndexed { index, name ->
+                                            catalog.saveCredit(
+                                                CatalogCredit(
+                                                    id = "${media.id}:wikidata:cast:$index",
+                                                    mediaId = media.id,
+                                                    name = name,
+                                                    role = "Reparto",
+                                                    sortOrder = index
+                                                )
+                                            )
+                                        }
+                                        candidate.directors.forEachIndexed { index, name ->
+                                            catalog.saveCredit(
+                                                CatalogCredit(
+                                                    id = "${media.id}:wikidata:director:$index",
+                                                    mediaId = media.id,
+                                                    name = name,
+                                                    role = "Dirección",
+                                                    sortOrder = index
+                                                )
+                                            )
+                                        }
+                                        catalog.saveMetadataProvenance(
+                                            CatalogMetadataProvenance(
+                                                id = "${media.id}:wikidata:${candidate.entityId}",
+                                                mediaId = media.id,
+                                                providerName = "Wikidata",
+                                                externalId = candidate.entityId,
+                                                sourceUrl = candidate.sourceUrl,
+                                                licenseName = candidate.licenseName,
+                                                licenseUrl = candidate.licenseUrl,
+                                                attribution = candidate.attribution,
+                                                retrievedAt = System.currentTimeMillis()
+                                            )
                                         )
-                                    )
+                                    }
+                                    selectedMetadata = candidate
                                 }
-                                selectedMetadata = candidate
                                 metadataCandidates = emptyList()
                                 metadataError = null
                             }) {
@@ -772,6 +792,30 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
                                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
                                 }
                             }
+                        }
+                    }
+                }
+            }
+        }
+        if (metadataSources.isNotEmpty()) {
+            item {
+                Text("PROCEDENCIA DE METADATOS", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                metadataSources.forEach { record ->
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                            MetadataRow("Proveedor", record.providerName)
+                            MetadataRow("Entidad", record.externalId)
+                            MetadataRow("Licencia de datos", record.licenseName)
+                            MetadataRow("Atribución", record.attribution)
+                            Text(
+                                "Abrir registro de Wikidata ↗",
+                                color = Accent,
+                                modifier = Modifier.clickable {
+                                    runCatching {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(record.sourceUrl)))
+                                    }
+                                }
+                            )
                         }
                     }
                 }
