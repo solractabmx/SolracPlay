@@ -586,9 +586,9 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
     val catalog = remember { CatalogDatabase.get(context) }
     val catalogEntry = remember(media.id) { catalog.getItemsByIds(listOf(media.id)).firstOrNull() }
     val seasons = remember(media.id) { catalogEntry?.let { catalog.getSeasons(it.id) }.orEmpty() }
-    val credits = remember(media.id) { catalog.getCredits(media.id) }
+    var credits by remember(media.id) { mutableStateOf(catalog.getCredits(media.id)) }
     val sources = remember(media.id) { catalog.getSources(media.id) }
-    val metadataSources = remember(media.id) { catalog.getMetadataProvenance(media.id) }
+    var metadataSources by remember(media.id) { mutableStateOf(catalog.getMetadataProvenance(media.id)) }
     val scope = rememberCoroutineScope()
     var metadataCandidates by remember(media.id) { mutableStateOf<List<MetadataCandidate>>(emptyList()) }
     var selectedMetadata by remember(media.id) { mutableStateOf<MetadataCandidate?>(null) }
@@ -742,6 +742,12 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
                                             )
                                         )
                                     }
+                                    credits = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                        catalog.getCredits(media.id)
+                                    }
+                                    metadataSources = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                        catalog.getMetadataProvenance(media.id)
+                                    }
                                     selectedMetadata = candidate
                                 }
                                 metadataCandidates = emptyList()
@@ -757,6 +763,20 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
                         "Metadatos guardados desde Wikidata · ${selected.entityId}",
                         color = Color(0xFF4ADE80),
                         fontSize = 12.sp
+                    )
+                    Text(
+                        "Licencia de datos: ${selected.licenseName} · ${selected.attribution}",
+                        color = Color.LightGray,
+                        fontSize = 11.sp
+                    )
+                    Text(
+                        "Abrir registro de Wikidata ↗",
+                        color = Accent,
+                        modifier = Modifier.clickable {
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(selected.sourceUrl)))
+                            }
+                        }
                     )
                     Text(
                         "Los datos descriptivos no modifican los permisos ni habilitan la reproducción.",
