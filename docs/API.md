@@ -37,3 +37,12 @@ La pantalla de detalle permite buscar candidatos de Wikidata, revisar sus datos 
 - Se conserva la atribución y la licencia CC BY-SA 4.0 en la tabla de procedencia del catálogo.
 - La caché local en memoria dura 6 horas; las peticiones se serializan, se limita el tamaño de respuesta y se realiza un único reintento breve ante HTTP 429.
 - TVmaze aporta metadatos de programación, no URLs de reproducción ni autorización para retransmitir contenido.
+
+
+## Seguimiento de reproducción (0.7.0)
+El seguimiento de episodios es local a SQLite y no agrega endpoints HTTP:
+- `episode_playback_progress` conserva ID de episodio, ID de serie, posición en milisegundos, duración, finalización y fecha de última reproducción.
+- Los IDs de episodio son los IDs externos estables de TVmaze. La tabla no tiene clave foránea hacia `catalog_episodes`, por lo que la actualización de temporadas y episodios no borra el progreso.
+- `catalog_episode_sources` guarda fuentes específicas de episodio. Solo se marca `playable=1` cuando la fuente aporta página HTTPS, licencia HTTPS, stream HTTPS, estado de derechos verificado y fecha de revisión.
+- Media3 guarda checkpoints cada 15 segundos mientras reproduce y al pausar, terminar, fallar o cerrar el reproductor. La restauración depende de la preferencia local de recordar posición.
+- La pantalla Inicio lee el progreso local para construir la estantería «Continuar viendo». La ficha de serie muestra el último episodio visto y permite actualizar manualmente el estado.
