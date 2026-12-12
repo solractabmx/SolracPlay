@@ -156,7 +156,7 @@ fun Media3Player(
                     withContext(Dispatchers.IO) {
                         CatalogDatabase.get(context).saveEpisodeProgress(snapshot)
                     }
-                    onProgressSaved?.invoke(snapshot)
+                    currentOnProgressSaved?.invoke(snapshot)
                 }
             }
         }
