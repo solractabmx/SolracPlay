@@ -61,7 +61,7 @@ Implementado en esta etapa:
 Pendiente:
 - Aplicar el idioma elegido a todos los textos de la interfaz (por ahora la preferencia se guarda, pero la traducción integral está pendiente).
 - Vistas completas y gestión del historial/favoritos.
-- Enriquecer los proveedores con metadatos reales de reparto, géneros, temporadas y episodios; las estructuras y pantallas están listas, pero no se inventan datos que el proveedor no entregue.
+- Ampliar la cobertura de series y episodios con más proveedores y paginación; TVmaze ya aporta temporadas, episodios, sinopsis, duración, fechas y créditos.
 - Recomendaciones, filtros y novedades.
 - Verificación de derechos por elemento y fuentes reproducibles.
 - Reproductor conectado a fuentes verificadas y preferencias de subtítulos/audio.
