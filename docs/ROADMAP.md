@@ -8,29 +8,39 @@
 - Dark, light, and system theme selection.
 - Local history and favorites management from the More screen.
 
-## Milestone 0.3.1 — catalog foundation added
+## Milestone 0.3.1 — catalog foundation
 - Unified Kotlin models for movies, series, documentaries, episodes, live channels, and collections.
 - Separate SQLite catalog database with normalized item, season, episode, source, and credit tables.
 - Local catalog filtering by title/synopsis, media kind, year, country, genre, and language.
-- Source records retain license, attribution, review status, and an explicit playable flag. The database refuses to mark a source playable unless it has a verified rights status and a stream URL.
-- NASA Image and Video Library video metadata connector added; its results remain review-only.
+- Source records retain license, attribution, review status, and an explicit playable flag.
+- NASA Image and Video Library video metadata connector; results remain review-only.
 
 ## Milestone 0.4.0 — first catalog integration
-- Search results are cached in the normalized local SQLite catalog from an IO coroutine.
-- Home shows continue-exploring entries from local history and locally ranked recommendations based on saved media type/country.
-- Local search supports combined title/synopsis, media kind, year, country, language, and genre filters; provider search remains text-based for now.
-- Poster artwork is rendered with Coil Compose.
-- Detail screen reads saved credits, seasons, episodes, and per-source rights evidence when available.
-- Exact-title and prefix matches are ranked ahead of broad substring matches.
-- Catalog refresh updates parent rows without deleting related seasons, episodes, or credits.
+- Search results cached in normalized local SQLite from an IO coroutine.
+- Home shelves for continue exploring and locally ranked recommendations.
+- Local combined filters for title/synopsis, kind, year, country, language, and genre.
+- Poster artwork through Coil Compose.
+- Detail screen reads saved credits, seasons, episodes, and per-source rights evidence.
+- Exact-title and prefix matches rank ahead of broad substring matches.
+- Catalog refresh updates parent rows without deleting related records.
 
-## Next milestone — catalog integration and enrichment
-1. Enrich provider adapters with real metadata for cast, genres, original titles, country, seasons, and episodes.
-2. Add a metadata provider with a clearly documented API/license policy and caching rules.
-3. Add provider-level pagination, rate limits, cancellation, and deduplication by provider ID.
-4. Add editorial review tools for individual source rights and playback compatibility.
-5. Add richer recommendation signals and user-controlled content preferences.
-6. Populate season/episode relations only from explicit provider identifiers; never infer them from title similarity.
+## Milestone 0.5.0 — metadata enrichment foundation
+- Added a Wikidata metadata provider to the embedded Android Ktor API.
+- New `GET /api/metadata/search` endpoint returns multiple candidate entities rather than silently merging a possible match.
+- Extracts original title, publication date, genres, countries, cast and directors when Wikidata has those claims.
+- Resolves linked entity labels in Spanish with English fallback.
+- Adds in-process 12-hour caching, serialized requests, bounded result counts, timeouts and response-size limits.
+- Includes Wikidata entity URL and CC0 1.0 data attribution.
+- Metadata results do not create playback URLs or change source rights/playable state.
+
+## Next implementation
+1. Add an Android repository/model for the metadata endpoint and connect it to the detail screen.
+2. Validate candidate identity using title, year and source context before applying metadata.
+3. Persist accepted metadata and provider provenance in SQLite, with cache expiry and refresh.
+4. Add provider-level pagination, cancellation and deduplication by provider ID.
+5. Populate season/episode relations only from explicit provider identifiers; never infer them from title similarity.
+6. Add editorial review tools for individual source rights and playback compatibility.
+7. Improve recommendations with user-controlled signals and richer verified catalog data.
 
 ## Playback milestone
 - Only enable playback for an individually reviewed and compatible source.
