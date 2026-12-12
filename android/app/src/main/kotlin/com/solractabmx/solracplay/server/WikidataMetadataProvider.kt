@@ -89,7 +89,9 @@ object WikidataMetadataProvider {
         val linkedIds = linkedSetOf<String>()
         for (property in propertyIds) {
             val statements = claims.optJSONArray(property) ?: continue
-            for (i in 0 until statements.length()) {
+            val propertyLimit = if (property == "P161") 15 else 12
+            for (i in 0 until minOf(statements.length(), propertyLimit)) {
+                if (linkedIds.size >= 40) break
                 val value = statements.optJSONObject(i)?.optJSONObject("mainsnak")
                     ?.optJSONObject("datavalue")?.optJSONObject("value")
                 value?.optString("id")?.takeIf { it.matches(Regex("Q[0-9]+")) }?.let(linkedIds::add)
