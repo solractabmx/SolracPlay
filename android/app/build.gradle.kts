@@ -12,8 +12,8 @@ android {
         applicationId = "com.solractabmx.solracplay"
         minSdk = 24
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.13.0"
+        versionCode = 8
+        versionName = "0.14.0"
     }
 
     buildFeatures { compose = true }
