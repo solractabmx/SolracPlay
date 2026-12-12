@@ -100,3 +100,8 @@ Proveedores registrados:
 - TVmaze: metadatos de series bajo CC BY-SA 4.0, consultados mediante el flujo separado de series.
 
 La habilitación de un proveedor solo controla si se consulta su catálogo. No es un interruptor de autorización. Los resultados de IPTV, Internet Archive, Wikimedia y NASA continúan con `REVIEW_REQUIRED` y `playable=false`. Los streams de listas IPTV no se entregan a Media3. Para cualquier reproducción futura se exige autorización documentada y verificación técnica individual.
+
+## Administración local de proveedores (0.13.0)
+El panel Centro de proveedores permite activar o pausar cada adaptador, ajustar su máximo de resultados y restablecer valores predeterminados. Las preferencias se almacenan en SharedPreferences del dispositivo; no se envían a un servidor remoto. Los límites efectivos se aplican a Internet Archive, Wikimedia Commons, NASA Media Library e IPTV-org. El endpoint local `GET /api/discovery/providers` muestra la configuración efectiva y el máximo permitido.
+
+El interruptor controla exclusivamente las consultas de catálogo. No modifica `rightsStatus`, `playable`, la licencia ni la elegibilidad de Media3. TVmaze continúa limitado a metadatos de series y no ofrece streams.
