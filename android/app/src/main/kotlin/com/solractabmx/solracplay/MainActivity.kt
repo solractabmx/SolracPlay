@@ -63,13 +63,15 @@ fun SolracPlayApp() {
             } else {
                 Column {
                     Header()
-                    when (selectedTab) {
-                        "TV" -> TvScreen()
-                        "Series" -> CatalogScreen("Series", emptyList()) { selectedItem = it }
-                        else -> CatalogScreen(
-                            if (selectedTab == "Películas") "Películas" else "Descubre",
-                            demoItems
-                        ) { selectedItem = it }
+                    Box(Modifier.weight(1f)) {
+                        when (selectedTab) {
+                            "TV" -> TvScreen()
+                            "Series" -> CatalogScreen("Series", emptyList()) { selectedItem = it }
+                            else -> CatalogScreen(
+                                if (selectedTab == "Películas") "Películas" else "Descubre",
+                                demoItems
+                            ) { selectedItem = it }
+                        }
                     }
                     NavigationBar(containerColor = Panel) {
                         listOf("Inicio", "Películas", "Series", "TV").forEach { tab ->
@@ -111,7 +113,7 @@ private fun CatalogScreen(
     var query by remember { mutableStateOf("") }
     val filtered = items.filter { it.title.contains(query, ignoreCase = true) }
     LazyColumn(
-        modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(vertical = 18.dp)
     ) {
