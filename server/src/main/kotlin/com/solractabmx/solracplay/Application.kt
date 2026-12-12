@@ -1,6 +1,7 @@
 package com.solractabmx.solracplay
 
 import com.solractabmx.solracplay.sources.SourceRegistry
+import com.solractabmx.solracplay.sources.SourceDiscoveryService
 import io.ktor.server.application.*
 import io.ktor.server.plugins.contentnegotiation.*
 import io.ktor.serialization.kotlinx.json.*
