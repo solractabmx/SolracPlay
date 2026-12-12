@@ -37,7 +37,7 @@ object DiscoveryRepository {
         val localApi = URL(normalizedBase)
         require(
             localApi.protocol.equals("http", ignoreCase = true) &&
-                localApi.host.lowercase() in setOf("127.0.0.1", "localhost") &&
+                localApi.host.equals("localhost", ignoreCase = true) &&
                 (localApi.port == 8787 || localApi.port == -1)
         ) {
             "SolracPlay solo acepta su API Ktor local en este modo."
