@@ -110,3 +110,12 @@
 
 ## Validation
 The user requested to defer compilation until the project has a fuller feature set. Continue implementation in coherent milestones, keep documentation current, and do not claim the app builds until a later explicit build/test pass.
+
+
+### 0.11.0 — Relevancia y límites de confianza en descubrimiento
+- Ordenar resultados por coincidencia de título y sinopsis, de forma determinista.
+- Evitar IDs repetidos dentro de una búsqueda.
+- Tratar la puntuación como relevancia textual únicamente; nunca como verificación de derechos.
+- Forzar en el cliente `REVIEW_REQUIRED` y `playable=false` para resultados provenientes del servicio de descubrimiento.
+- Admitir URLs externas de página y póster solo bajo HTTPS y sin credenciales embebidas.
+- Pendiente: enriquecer cada candidato con identificadores externos y evidencia de licencia a nivel de elemento; mantener la revisión manual.
