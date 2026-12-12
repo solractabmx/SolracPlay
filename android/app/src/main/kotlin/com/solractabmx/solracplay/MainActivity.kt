@@ -22,6 +22,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.solractabmx.solracplay.data.LocalLibraryDatabase
+import com.solractabmx.solracplay.catalog.CatalogDatabase
+import com.solractabmx.solracplay.catalog.CatalogFilter
+import com.solractabmx.solracplay.catalog.CatalogItem
+import com.solractabmx.solracplay.catalog.CatalogRepository
+import com.solractabmx.solracplay.catalog.MediaKind
 import com.solractabmx.solracplay.settings.AppPreferences
 import com.solractabmx.solracplay.settings.PreferencesStore
 import com.solractabmx.solracplay.discovery.DiscoveredMedia
@@ -329,17 +334,50 @@ private fun DiscoveryCatalogScreen(
     onSelect: (MediaItem) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
+    var yearFilter by remember { mutableStateOf("") }
+    var countryFilter by remember { mutableStateOf("") }
+    var genreFilter by remember { mutableStateOf("") }
     var response by remember { mutableStateOf<DiscoveryResult?>(null) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val catalog = remember { CatalogDatabase.get(LocalContext.current) }
 
     val found = response?.results.orEmpty().filter { media ->
-        categoryFilter == null ||
-            (categoryFilter == "movie" && media.mediaType.lowercase() in listOf("movie", "movies", "film", "video")) ||
+        val typeMatches = categoryFilter == null ||
+            (categoryFilter == "movie" && media.mediaType.lowercase() in listOf("movie", "movies", "film", "video", "documentary")) ||
             (categoryFilter == "series" && media.mediaType.lowercase() in listOf("series", "tv", "show"))
+        val yearMatches = yearFilter.isBlank() || media.year.startsWith(yearFilter.trim())
+        val countryMatches = countryFilter.isBlank() || media.country.contains(countryFilter.trim(), ignoreCase = true)
+        typeMatches && yearMatches && countryMatches
     }.map { it.toMediaItem() }
-    val displayed = if (response == null && heading != "Series") demoItems else found
+
+    val localKind = when (categoryFilter) {
+        "movie" -> MediaKind.MOVIE
+        "series" -> MediaKind.SERIES
+        else -> null
+    }
+    val localFound = remember(query, categoryFilter, yearFilter, countryFilter, genreFilter, response) {
+        catalog.search(
+            CatalogFilter(
+                text = query,
+                kind = localKind,
+                year = yearFilter.toIntOrNull(),
+                country = countryFilter,
+                genre = genreFilter,
+                limit = 80
+            )
+        ).map { it.toMediaItem() }
+    }
+    val recommendations = remember(response, query) {
+        if (heading == "Descubre" && query.isBlank()) CatalogRepository.recommendations(LocalContext.current, 12)
+            .map { it.toMediaItem() } else emptyList()
+    }
+    val displayed = if (heading == "Descubre" && query.isBlank() && response == null) {
+        (recommendations + localFound).distinctBy { it.id }.take(30)
+    } else {
+        (found + localFound).distinctBy { it.id }.take(100)
+    }
 
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -354,7 +392,24 @@ private fun DiscoveryCatalogScreen(
             OutlinedTextField(
                 value = query, onValueChange = { query = it },
                 modifier = Modifier.fillMaxWidth(), singleLine = true,
-                placeholder = { Text("Buscar película, serie o contenido") }
+                placeholder = { Text("Título, sinopsis o palabra clave") }
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = yearFilter, onValueChange = { yearFilter = it.filter(Char::isDigit).take(4) },
+                    modifier = Modifier.weight(0.8f), singleLine = true,
+                    label = { Text("Año") }
+                )
+                OutlinedTextField(
+                    value = countryFilter, onValueChange = { countryFilter = it },
+                    modifier = Modifier.weight(1.2f), singleLine = true,
+                    label = { Text("País") }
+                )
+            }
+            OutlinedTextField(
+                value = genreFilter, onValueChange = { genreFilter = it },
+                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                label = { Text("Género (catálogo guardado)") }
             )
             Spacer(Modifier.height(8.dp))
             Button(
@@ -365,6 +420,7 @@ private fun DiscoveryCatalogScreen(
                     scope.launch {
                         try {
                             response = DiscoveryRepository.search(LocalServerManager.BASE_URL, query)
+                            CatalogRepository.cacheDiscovery(context, response!!.results)
                         } catch (e: Exception) {
                             error = e.message ?: "No se pudo consultar el servidor."
                         } finally {
@@ -387,14 +443,22 @@ private fun DiscoveryCatalogScreen(
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                if (response == null)
-                    "Busca en catálogos externos desde el servidor local. No necesitas configurar una cuenta ni contratar un backend."
+                if (heading == "Descubre" && query.isBlank())
+                    "Recomendaciones locales basadas en tu biblioteca, más títulos que ya descubriste en este dispositivo."
+                else if (response == null)
+                    "Busca en catálogos externos. Los resultados se guardan en tu catálogo local para consultarlos después."
                 else "Selecciona un resultado para consultar su ficha, procedencia y licencia.",
-                color = Color.LightGray, fontSize = 12.sp
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f), fontSize = 12.sp
             )
         }
         if (displayed.isEmpty()) {
-            item { Text("No se encontraron resultados en esta categoría.", color = Color.LightGray) }
+            item {
+                Text(
+                    if (query.isBlank()) "Todavía no hay títulos guardados. Busca contenido para empezar a crear tu catálogo."
+                    else "No hay coincidencias con esos filtros. Prueba otro título, año, país o género.",
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                )
+            }
         }
         items(displayed, key = { it.id }) { media ->
             Card(
