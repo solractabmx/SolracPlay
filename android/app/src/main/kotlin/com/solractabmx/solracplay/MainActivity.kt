@@ -1054,7 +1054,7 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
                             Text(season.title.ifBlank { "Temporada ${season.seasonNumber}" }, fontWeight = FontWeight.Bold)
                             catalog.getEpisodes(season.id).forEach { episode ->
                                 val savedProgress = episodeProgress[episode.id]
-                                val episodeSources = catalog.getSources(episode.id)
+                                val episodeSources = catalog.getEpisodeSources(episode.id)
                                 val playableEpisodeSource = episodeSources.firstOrNull { source ->
                                     source.playable &&
                                         source.rightsStatus in setOf(
