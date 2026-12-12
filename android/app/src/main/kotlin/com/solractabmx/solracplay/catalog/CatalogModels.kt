@@ -94,3 +94,15 @@ data class CatalogCredit(
     val character: String? = null,
     val sortOrder: Int = 0
 )
+
+data class CatalogMetadataProvenance(
+    val id: String,
+    val mediaId: String,
+    val providerName: String,
+    val externalId: String,
+    val sourceUrl: String,
+    val licenseName: String,
+    val licenseUrl: String,
+    val attribution: String,
+    val retrievedAt: Long
+)
