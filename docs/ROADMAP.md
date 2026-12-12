@@ -137,3 +137,13 @@ The user requested to defer compilation until the project has a fuller feature s
 - Reset controls restore each provider's declared defaults.
 - Provider toggles only affect metadata discovery; they never change item rights or playback eligibility.
 - Build and runtime validation intentionally deferred until the planned integration pass.
+
+## Milestone 0.14.0 — provider diagnostics
+- Added persistent local diagnostic records for each registered provider.
+- Real discovery requests record latency, result count, last status, request count, success count and latest error.
+- Added `GET /api/discovery/diagnostics` to the loopback API.
+- Provider manager displays per-provider status, timestamp, latency, results, success rate and last error.
+- Users can refresh the displayed snapshot or clear diagnostic history per provider or globally.
+- Disabled TVmaze requests are marked PAUSED, not as connectivity failures.
+- Diagnostics describe metadata catalog requests only; they do not probe playback streams or change rights.
+- Compilation and runtime validation remain deferred to the planned final integration pass.
