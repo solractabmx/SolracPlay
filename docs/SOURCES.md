@@ -127,3 +127,7 @@ Las consultas marcadas `PAUSED` no incrementan el tamaño de muestra ni se cuent
 
 ## Caché local de metadatos (0.16.0)
 La caché privada del dispositivo conserva resultados de búsqueda por tipo y consulta. La vigencia fresca es de 6 horas; las copias se pueden recuperar como respaldo hasta 7 días. Se limita a 40 consultas recientes y elimina entradas caducadas. El botón Actualizar omite la caché fresca y consulta la red; si falla la conexión, se puede mostrar una copia anterior con advertencia. Solo se guardan metadatos descriptivos y de procedencia: nunca direcciones de stream ni autorización de reproducción. Al reconstruir resultados, el estado se fuerza a REVIEW_REQUIRED y playable=false.
+
+
+## Recomendaciones locales (0.17.0)
+El perfil se calcula en el dispositivo con favoritos, historial local, progreso de episodios y términos normalizados de búsqueda. No se envían títulos vistos, consultas ni preferencias a los proveedores. Se puede desactivar la personalización o borrar el aprendizaje de búsquedas desde Privacidad y seguridad; esta acción no elimina favoritos ni historial. La puntuación sirve únicamente para ordenar el catálogo; no constituye evidencia de licencia ni habilita reproducción.
