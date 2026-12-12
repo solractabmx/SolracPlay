@@ -71,3 +71,49 @@ export async function getCatalogItem(id: string): Promise<MediaItem | null> {
     return null;
   }
 }
+
+export type DiscoveryItem = {
+  id: string;
+  providerId: string;
+  providerName: string;
+  providerItemId: string;
+  title: string;
+  mediaType: string;
+  synopsis: string;
+  year?: number | null;
+  language?: string | null;
+  country?: string | null;
+  posterUrl?: string | null;
+  sourcePageUrl: string;
+  licenseName?: string | null;
+  licenseUrl?: string | null;
+  attribution?: string | null;
+  rightsStatus: string;
+  streamUrlCandidate?: string | null;
+  playable: boolean;
+};
+
+export type DiscoveryResponse = {
+  query: string;
+  results: DiscoveryItem[];
+  providersSearched: string[];
+  warnings: string[];
+};
+
+export async function searchDiscovery(query: string): Promise<DiscoveryResponse> {
+  try {
+    const url = new URL("/api/discovery/search", API_BASE);
+    url.searchParams.set("q", query);
+    url.searchParams.set("limit", "15");
+    const response = await fetch(url, {
+      headers: { Accept: "application/json" },
+      cache: "no-store"
+    });
+    if (!response.ok) {
+      return { query, results: [], providersSearched: [], warnings: [`Discovery API respondió HTTP ${response.status}`] };
+    }
+    return await response.json() as DiscoveryResponse;
+  } catch {
+    return { query, results: [], providersSearched: [], warnings: ["No se pudo conectar con el servicio de descubrimiento."] };
+  }
+}
