@@ -107,13 +107,15 @@ object CatalogRepository {
         limit: Int = 12,
         enabled: Boolean = true
     ): List<RecommendationEntry> {
-        if (!enabled) return emptyList()
         val catalog = CatalogDatabase.get(context)
         val library = LocalLibraryDatabase.get(context)
         val favorites = library.getFavorites()
         val history = library.getHistory(60)
-        val favoriteIds = favorites.map { it.mediaId }.toSet()
-        val historyIds = history.map { it.mediaId }.toSet()
+        val episodeSeriesIds = if (enabled) {
+            catalog.getRecentEpisodeProgress(60).map { it.seriesId }
+        } else emptyList()
+        val favoriteIds = if (enabled) favorites.map { it.mediaId }.toSet() else emptySet()
+        val historyIds = if (enabled) (history.map { it.mediaId } + episodeSeriesIds).toSet() else emptySet()
         val excludedIds = favoriteIds + historyIds
 
         val seeds = catalog.getItemsByIds((favoriteIds + historyIds).toList())
@@ -123,7 +125,7 @@ object CatalogRepository {
         val preferredLanguages = weightedValues(favoriteSeeds, historySeeds) { listOf(it.language) }
         val preferredCountries = weightedValues(favoriteSeeds, historySeeds) { listOf(it.country) }
         val preferredKinds = weightedValues(favoriteSeeds, historySeeds) { listOf(it.kind.wireValue) }
-        val searchTerms = RecommendationProfile.searchTerms(context)
+        val searchTerms = if (enabled) RecommendationProfile.searchTerms(context) else emptySet()
         val hasSignals = preferredGenres.isNotEmpty() || preferredLanguages.isNotEmpty() ||
             preferredCountries.isNotEmpty() || preferredKinds.isNotEmpty() || searchTerms.isNotEmpty()
 
