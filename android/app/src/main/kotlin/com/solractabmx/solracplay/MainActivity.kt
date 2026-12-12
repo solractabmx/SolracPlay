@@ -1048,6 +1048,24 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
         }
         if (seasons.isNotEmpty()) {
             item {
+                val lastWatched = episodeProgress.values.maxByOrNull { it.lastWatchedAt }
+                if (lastWatched != null) {
+                    val lastEpisode = seasons.asSequence().mapNotNull { season ->
+                        catalog.getEpisodes(season.id)
+                            .firstOrNull { it.id == lastWatched.episodeId }
+                            ?.let { season to it }
+                    }.firstOrNull()
+                    if (lastEpisode != null) {
+                        val status = if (lastWatched.completed) "Completado" else
+                            "${(lastWatched.progressFraction * 100f).toInt()}% visto"
+                        Text(
+                            "ÚLTIMO EPISODIO VISTO · T${lastEpisode.first.seasonNumber} E${lastEpisode.second.episodeNumber} · $status",
+                            color = Accent,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
                 Text("TEMPORADAS Y EPISODIOS", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 seasons.forEach { season ->
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
