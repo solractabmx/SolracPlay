@@ -1,39 +1,25 @@
-# API inicial
+# API local de SolracPlay
 
-Base URL local: `http://localhost:8080`
-
-## Catálogo
-- `GET /api/catalog` — catálogo general.
-- `GET /api/catalog?type=movie` — filtrar por tipo.
-- `GET /api/catalog?q=sintel` — buscar por título, título original, sinopsis o descripción.
-- `GET /api/catalog?genre=Animation` — filtrar por género.
-- `GET /api/catalog?language=English` — filtrar por idioma.
-- `GET /api/catalog?country=Netherlands` — filtrar por país.
-- `GET /api/catalog/{id}` — ficha completa del contenido.
-
-La ficha incluye título original, sinopsis, tagline, año/fecha de estreno, clasificación por edad, géneros, países, dirección, reparto, productoras, duración, idiomas de audio, subtítulos, licencia, estado de derechos y fuentes asociadas.
-
-## Fuentes y TV
-- `GET /api/sources` — directorio de proveedores y catálogos abiertos.
-- `GET /api/live` — canales con derechos verificados y stream activo.
+Base URL Android: `http://localhost:8787` (solo loopback; no se expone a la red local).
 
 ## Estado
 - `GET /` — información básica del servicio.
-- `GET /api/health` — estado de salud del servicio.
+- `GET /api/health` — estado del servicio y versión.
 
-## Flujo de reproducción
-1. Buscar en el catálogo.
-2. Abrir `/catalog/{id}` para consultar la ficha.
-3. Revisar las fuentes vinculadas.
-4. Reproducir únicamente una fuente marcada como reproducible y con derechos verificados.
+## Descubrimiento audiovisual
+- `GET /api/discovery/search?q=big%20buck%20bunny&limit=20` — consulta catálogos audiovisuales abiertos.
+- La respuesta contiene `results`, `providersSearched` y `warnings`.
+- Los resultados conservan proveedor, identificador, título, descripción, año, idioma/país cuando existen, página original, licencia, atribución y estado de derechos.
 
-La descarga es secundaria y solo se habilitará cuando la licencia lo permita. Los resultados externos no se deben publicar como reproducibles hasta completar su revisión.
+## Enriquecimiento de metadatos
+- `GET /api/metadata/search?q=Metropolis&limit=5` — busca coincidencias en Wikidata y devuelve candidatos con datos descriptivos.
+- Campos disponibles: `entityId`, `label`, `description`, `matchScore`, `metadata.originalTitle`, `metadata.releaseDate`, `metadata.genres`, `metadata.countries`, `metadata.cast` y `metadata.directors`.
+- La API incluye la entidad de origen, atribución y licencia CC0 1.0.
+- La caché del proceso tiene una duración de 12 horas. Es memoria local temporal: se vacía cuando Android termina el proceso.
+- Se limita la consulta a 8 candidatos, se serializan las peticiones a Wikidata y se aplican límites de tamaño y tiempo de espera.
+- El endpoint no modifica el catálogo ni los registros de fuentes; la integración en fichas debe confirmar primero que el candidato es la obra correcta.
 
-## Descubrimiento en vivo
-- `GET /api/discovery/search?q=big%20buck%20bunny` — consulta Internet Archive, Wikimedia Commons e IPTV-org.
-- `GET /api/discovery/search?q=canal&provider=iptv-org-directory` — consulta la lista IPTV de México.
-- Parámetro opcional `limit`: máximo 50 resultados; por proveedor se limita para proteger las APIs.
+## Derechos y reproducción
+Los metadatos no son evidencia de derechos. Una coincidencia en Wikidata no añade streams, no modifica licencias de contenido y no marca fuentes como reproducibles. Todo resultado externo sigue sujeto a revisión individual.
 
-La respuesta contiene `results`, `providersSearched` y `warnings`. Cada resultado incluye proveedor, identificador original, título, sinopsis/descrición cuando existe, año, país/idioma cuando están disponibles, imagen, página original, licencia, atribución y estado de derechos.
-
-**Importante:** el endpoint solo descubre metadatos. Los enlaces candidatos IPTV o multimedia no se habilitan para reproducción. Todos los resultados externos empiezan como `REVIEW_REQUIRED` y `playable=false`, incluso cuando el repositorio de software del proveedor tenga una licencia abierta.
+La reproducción solo se habilitará para una fuente individual con derechos verificados, URL HTTPS compatible y evidencia de autorización. La descarga es secundaria y depende de los permisos específicos del contenido.
