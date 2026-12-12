@@ -105,3 +105,7 @@ La app incluye una pantalla local para registrar fuentes por película o episodi
 Las fuentes registradas se revisan mediante una tarea periódica de WorkManager cada 24 horas cuando hay conectividad. También se puede iniciar una revisión manual desde el administrador. El estado técnico ONLINE/OFFLINE se conserva en SQLite. Una revisión técnica fallida deshabilita una fuente que estaba habilitada; una revisión exitosa nunca concede derechos ni promociona fuentes pendientes.
 
 Las fuentes sin derechos verificados permanecen visibles como enlaces externos a la página de origen y/o al stream, pero nunca se abren en el reproductor integrado de SolracPlay.
+
+
+### Descubrimiento inteligente (0.11.0)
+Los resultados se ordenan por relevancia textual, se eliminan IDs duplicados y el cliente mantiene bloqueada la reproducción de todo candidato no revisado. La puntuación no representa legalidad ni autorización. Las páginas y pósteres externos deben usar HTTPS. Consulta `docs/SOURCES.md` para la política de fuentes.
