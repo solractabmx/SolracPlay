@@ -39,7 +39,7 @@ Internet Archive, Wikimedia Commons y NASA Image and Video Library se consultan 
 - `server/` y `web/` se mantienen como módulos independientes para desarrollo y expansión futura.
 
 ## Estado de desarrollo
-Versión de trabajo: **0.17.0** (recomendaciones personalizadas locales).
+Versión de trabajo: **0.17.1** (revisión de rendimiento y reproducción).
 
 Implementado en esta etapa:
 - Servidor Ktor local.
@@ -157,3 +157,6 @@ El Centro de proveedores registra las consultas reales de catálogo: estado, lat
 - La reproducción de películas puede usar una fuente guardada únicamente si tiene derechos verificados, evidencia HTTPS completa y estado de transporte ONLINE.
 - Las fuentes de episodios fuera de línea ya no aparecen como candidatas para el avance automático.
 - Una fuente que vuelve a estar accesible puede recuperar la elegibilidad técnica solo si conserva derechos verificados y evidencia legal completa; la comprobación de conectividad nunca concede derechos.
+
+
+Versión Android: versionCode 12 · versionName 0.17.1.
