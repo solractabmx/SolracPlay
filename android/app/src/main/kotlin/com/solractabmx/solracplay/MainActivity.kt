@@ -26,6 +26,8 @@ import com.solractabmx.solracplay.data.LocalLibraryDatabase
 import com.solractabmx.solracplay.catalog.CatalogDatabase
 import com.solractabmx.solracplay.catalog.CatalogCredit
 import com.solractabmx.solracplay.catalog.CatalogMetadataProvenance
+import com.solractabmx.solracplay.catalog.CatalogSeason
+import com.solractabmx.solracplay.catalog.CatalogEpisode
 import com.solractabmx.solracplay.catalog.CatalogFilter
 import com.solractabmx.solracplay.catalog.CatalogItem
 import com.solractabmx.solracplay.catalog.CatalogRepository
@@ -39,6 +41,8 @@ import com.solractabmx.solracplay.playback.Media3Player
 import com.solractabmx.solracplay.server.LocalServerManager
 import com.solractabmx.solracplay.metadata.MetadataCandidate
 import com.solractabmx.solracplay.metadata.MetadataRepository
+import com.solractabmx.solracplay.series.SeriesRepository
+import com.solractabmx.solracplay.series.TvmazeShowCandidate
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -585,7 +589,7 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
     var favorite by remember(media.id) { mutableStateOf(library.isFavorite(media.id)) }
     val catalog = remember { CatalogDatabase.get(context) }
     val catalogEntry = remember(media.id) { catalog.getItemsByIds(listOf(media.id)).firstOrNull() }
-    val seasons = remember(media.id) { catalogEntry?.let { catalog.getSeasons(it.id) }.orEmpty() }
+    var seasons by remember(media.id) { mutableStateOf(catalogEntry?.let { catalog.getSeasons(it.id) }.orEmpty()) }
     var credits by remember(media.id) { mutableStateOf(catalog.getCredits(media.id)) }
     val sources = remember(media.id) { catalog.getSources(media.id) }
     var metadataSources by remember(media.id) { mutableStateOf(catalog.getMetadataProvenance(media.id)) }
@@ -594,6 +598,14 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
     var selectedMetadata by remember(media.id) { mutableStateOf<MetadataCandidate?>(null) }
     var metadataLoading by remember(media.id) { mutableStateOf(false) }
     var metadataError by remember(media.id) { mutableStateOf<String?>(null) }
+    val isSeries = catalogEntry?.kind == MediaKind.SERIES ||
+        media.category.contains("serie", ignoreCase = true) ||
+        media.category.contains("series", ignoreCase = true)
+    var seriesCandidates by remember(media.id) { mutableStateOf<List<TvmazeShowCandidate>>(emptyList()) }
+    var seriesLoading by remember(media.id) { mutableStateOf(false) }
+    var seriesImportingId by remember(media.id) { mutableStateOf<Int?>(null) }
+    var seriesError by remember(media.id) { mutableStateOf<String?>(null) }
+    var seriesImportMessage by remember(media.id) { mutableStateOf<String?>(null) }
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -627,6 +639,212 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
             item {
                 Text("GÉNEROS", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 Text(media.genres.joinToString(" · "))
+            }
+        }
+        if (isSeries) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("SERIES · TEMPORADAS Y EPISODIOS", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text(
+                        "Consulta temporadas, episodios y créditos reales en TVmaze. Selecciona la serie correcta antes de importar.",
+                        color = Color.LightGray,
+                        fontSize = 12.sp
+                    )
+                    Button(
+                        enabled = !seriesLoading && seriesImportingId == null,
+                        onClick = {
+                            seriesLoading = true
+                            seriesError = null
+                            seriesImportMessage = null
+                            scope.launch {
+                                try {
+                                    seriesCandidates = SeriesRepository.search(
+                                        LocalServerManager.BASE_URL,
+                                        media.title
+                                    )
+                                    if (seriesCandidates.isEmpty()) {
+                                        seriesError = "TVmaze no encontró coincidencias para esta serie."
+                                    }
+                                } catch (error: Exception) {
+                                    seriesError = error.message ?: "No se pudieron buscar series."
+                                } finally {
+                                    seriesLoading = false
+                                }
+                            }
+                        }
+                    ) {
+                        Text(if (seriesLoading) "Buscando series…" else "Buscar serie en TVmaze")
+                    }
+                    seriesError?.let { Text(it, color = Color(0xFFFBBF24), fontSize = 12.sp) }
+                    seriesCandidates.forEach { candidate ->
+                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                            Column(
+                                Modifier.fillMaxWidth().padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                if (!candidate.imageUrl.isNullOrBlank()) {
+                                    AsyncImage(
+                                        model = candidate.imageUrl,
+                                        contentDescription = "Póster de ${candidate.name}",
+                                        modifier = Modifier.fillMaxWidth().height(150.dp)
+                                    )
+                                }
+                                Text(candidate.name, fontWeight = FontWeight.Bold)
+                                MetadataRow("Estreno", candidate.premiered.ifBlank { "No disponible" })
+                                MetadataRow("Estado", candidate.status.ifBlank { "No disponible" })
+                                MetadataRow("País / idioma", listOf(candidate.country, candidate.language)
+                                    .filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "No disponible" })
+                                if (candidate.genres.isNotEmpty()) {
+                                    MetadataRow("Géneros", candidate.genres.joinToString(" · "))
+                                }
+                                if (candidate.summary.isNotBlank()) Text(candidate.summary, fontSize = 12.sp)
+                                OutlinedButton(
+                                    enabled = seriesImportingId == null,
+                                    onClick = {
+                                        seriesImportingId = candidate.id
+                                        seriesError = null
+                                        seriesImportMessage = null
+                                        scope.launch {
+                                            try {
+                                                val details = SeriesRepository.details(
+                                                    LocalServerManager.BASE_URL,
+                                                    candidate.id
+                                                )
+                                                val saved = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                                    val base = catalogEntry ?: CatalogItem(
+                                                        id = media.id,
+                                                        title = media.title,
+                                                        kind = MediaKind.SERIES,
+                                                        synopsis = media.synopsis,
+                                                        year = media.year.toIntOrNull(),
+                                                        country = media.country,
+                                                        posterUrl = media.posterUrl,
+                                                        providerId = media.providerName,
+                                                        providerPageUrl = media.providerPageUrl
+                                                    )
+                                                    catalog.saveItem(
+                                                        base.copy(
+                                                            kind = MediaKind.SERIES,
+                                                            synopsis = details.show.summary.ifBlank { base.synopsis },
+                                                            year = details.show.premiered.take(4).toIntOrNull() ?: base.year,
+                                                            country = details.show.country.ifBlank { base.country },
+                                                            language = details.show.language.ifBlank { base.language },
+                                                            genres = details.show.genres.ifEmpty { base.genres },
+                                                            posterUrl = details.show.imageUrl ?: base.posterUrl
+                                                        )
+                                                    )
+                                                    val seasonIds = linkedMapOf<Int, String>()
+                                                    details.seasons.forEach { season ->
+                                                        val seasonId = "tvmaze:season:${season.id}"
+                                                        seasonIds[season.number] = seasonId
+                                                        catalog.saveSeason(
+                                                            CatalogSeason(
+                                                                id = seasonId,
+                                                                seriesId = media.id,
+                                                                seasonNumber = season.number,
+                                                                title = season.name,
+                                                                synopsis = season.summary,
+                                                                year = season.premiereDate.take(4).toIntOrNull()
+                                                            )
+                                                        )
+                                                    }
+                                                    val specialEpisodes = details.episodes.filter {
+                                                        it.seasonNumber == 0 && it.seasonNumber !in seasonIds
+                                                    }
+                                                    if (specialEpisodes.isNotEmpty()) {
+                                                        val specialId = "tvmaze:season:specials:${candidate.id}"
+                                                        seasonIds[0] = specialId
+                                                        catalog.saveSeason(
+                                                            CatalogSeason(
+                                                                id = specialId,
+                                                                seriesId = media.id,
+                                                                seasonNumber = 0,
+                                                                title = "Especiales"
+                                                            )
+                                                        )
+                                                    }
+                                                    var savedEpisodes = 0
+                                                    details.episodes.forEach { episode ->
+                                                        val seasonId = seasonIds[episode.seasonNumber] ?: return@forEach
+                                                        catalog.saveEpisode(
+                                                            CatalogEpisode(
+                                                                id = "tvmaze:episode:${episode.id}",
+                                                                seriesId = media.id,
+                                                                seasonId = seasonId,
+                                                                episodeNumber = episode.episodeNumber,
+                                                                title = episode.name,
+                                                                synopsis = episode.summary,
+                                                                durationMinutes = episode.runtimeMinutes,
+                                                                releaseDate = episode.airDate,
+                                                                providerPageUrl = episode.pageUrl
+                                                            )
+                                                        )
+                                                        savedEpisodes++
+                                                    }
+                                                    details.credits.forEachIndexed { index, credit ->
+                                                        catalog.saveCredit(
+                                                            CatalogCredit(
+                                                                id = "${media.id}:tvmaze:${candidate.id}:$index",
+                                                                mediaId = media.id,
+                                                                name = credit.name,
+                                                                role = credit.role,
+                                                                character = credit.character,
+                                                                sortOrder = index
+                                                            )
+                                                        )
+                                                    }
+                                                    catalog.saveMetadataProvenance(
+                                                        CatalogMetadataProvenance(
+                                                            id = "${media.id}:tvmaze:${candidate.id}",
+                                                            mediaId = media.id,
+                                                            providerName = "TVmaze",
+                                                            externalId = candidate.id.toString(),
+                                                            sourceUrl = details.show.pageUrl,
+                                                            licenseName = details.licenseName,
+                                                            licenseUrl = details.licenseUrl,
+                                                            attribution = details.attribution,
+                                                            retrievedAt = System.currentTimeMillis()
+                                                        )
+                                                    )
+                                                    Pair(details.seasons.size, savedEpisodes)
+                                                }
+                                                seasons = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                                    catalog.getSeasons(media.id)
+                                                }
+                                                credits = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                                    catalog.getCredits(media.id)
+                                                }
+                                                metadataSources = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                                    catalog.getMetadataProvenance(media.id)
+                                                }
+                                                seriesCandidates = emptyList()
+                                                seriesImportMessage =
+                                                    "Catálogo actualizado: ${saved.first} temporadas y ${saved.second} episodios guardados."
+                                            } catch (error: Exception) {
+                                                seriesError = error.message ?: "No se pudo importar la serie."
+                                            } finally {
+                                                seriesImportingId = null
+                                            }
+                                        }
+                                    }
+                                ) {
+                                    Text(
+                                        if (seriesImportingId == candidate.id) "Importando…" else "Importar temporadas y episodios"
+                                    )
+                                }
+                                Text(
+                                    "Fuente: TVmaze · CC BY-SA",
+                                    color = Color.LightGray,
+                                    fontSize = 11.sp
+                                )
+                            }
+                        }
+                    }
+                    seriesImportMessage?.let { Text(it, color = Color(0xFF4ADE80), fontSize = 12.sp) }
+                    if (seasons.isNotEmpty()) {
+                        Text("Temporadas guardadas: ${seasons.size}", color = Color.LightGray, fontSize = 12.sp)
+                    }
+                }
             }
         }
         item {
