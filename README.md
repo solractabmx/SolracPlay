@@ -47,7 +47,7 @@ Implementado en esta etapa:
 - Modelos normalizados para películas, series, documentales, episodios, TV y colecciones.
 - Los resultados descubiertos se guardan en una base SQLite de catálogo separada de favoritos e historial.
 - Inicio muestra una sección para continuar explorando y recomendaciones locales ordenadas por similitud básica de tipo y país.
-- Búsqueda local con filtros combinables de tipo, año, país y género; el proveedor externo sigue ofreciendo búsqueda por texto.
+- Búsqueda local con filtros combinables de tipo, año, país y género; el apartado Series consulta TVmaze y guarda los resultados en el catálogo local.
 - Resultados con arte de portada y fichas con secciones para sinopsis, créditos, temporadas, episodios y evidencia de fuentes.
 - Base SQLite independiente para catálogo, temporadas, episodios, fuentes con evidencia de derechos y créditos.
 - Filtros locales por texto, tipo, año, país, género e idioma.
