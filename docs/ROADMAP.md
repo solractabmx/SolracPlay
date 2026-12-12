@@ -119,3 +119,12 @@ The user requested to defer compilation until the project has a fuller feature s
 - Forzar en el cliente `REVIEW_REQUIRED` y `playable=false` para resultados provenientes del servicio de descubrimiento.
 - Admitir URLs externas de página y póster solo bajo HTTPS y sin credenciales embebidas.
 - Pendiente: enriquecer cada candidato con identificadores externos y evidencia de licencia a nivel de elemento; mantener la revisión manual.
+
+
+### 0.12.0 — Registro unificado de proveedores
+- Registro Android central con ID, categoría, endpoints, atribución, límites y habilitación por proveedor.
+- Endpoint local `GET /api/discovery/providers` para inspeccionar el inventario.
+- Consultas de Internet Archive, Wikimedia Commons y NASA sujetas al registro.
+- Adaptador de descubrimiento IPTV-org México, sin entregar URLs de stream al reproductor.
+- TVmaze queda declarado como proveedor separado de metadatos de series.
+- Pendiente: pantalla de administración de proveedores con preferencias persistentes por dispositivo, validación de atribución por asset y pruebas automatizadas de adaptadores.
