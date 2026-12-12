@@ -233,6 +233,7 @@ class CatalogDatabase private constructor(context: Context) :
             RightsStatus.AUTHORIZED_PROVIDER
         )
         val secureEvidence = source.pageUrl.startsWith("https://", ignoreCase = true) &&
+            source.licenseName.isNotBlank() &&
             source.licenseUrl?.startsWith("https://", ignoreCase = true) == true &&
             source.streamUrl?.startsWith("https://", ignoreCase = true) == true &&
             source.checkedAt != null
@@ -504,6 +505,7 @@ class CatalogDatabase private constructor(context: Context) :
             RightsStatus.AUTHORIZED_PROVIDER
         )
         val secureEvidence = source.pageUrl.startsWith("https://", ignoreCase = true) &&
+            source.licenseName.isNotBlank() &&
             source.licenseUrl?.startsWith("https://", ignoreCase = true) == true &&
             source.streamUrl?.startsWith("https://", ignoreCase = true) == true &&
             source.checkedAt != null
@@ -519,7 +521,7 @@ class CatalogDatabase private constructor(context: Context) :
             put("rights_status", source.rightsStatus.wireValue)
             putNullable("checked_at", source.checkedAt)
             put("playable", if (source.playable && rightsVerified && secureEvidence && source.transportStatus == "ONLINE") 1 else 0)
-            put("transport_status", if (source.checkedAt != null) "ONLINE" else source.transportStatus)
+            put("transport_status", source.transportStatus)
         }
         writableDatabase.insertWithOnConflict(
             "catalog_episode_sources", null, values, SQLiteDatabase.CONFLICT_REPLACE
@@ -580,8 +582,8 @@ class CatalogDatabase private constructor(context: Context) :
 
     /**
      * Refreshes transport health without ever granting rights. A failed check
-     * disables playback immediately; a successful check only preserves a
-     * previously enabled source when its legal evidence remains complete.
+     * disables playback immediately; a successful later check may restore
+     * technical eligibility only when explicit rights and legal evidence remain complete.
      */
     fun updateSourceHealth(sourceId: String, episodeSource: Boolean, transportHealthy: Boolean) {
         val current = if (episodeSource) {
