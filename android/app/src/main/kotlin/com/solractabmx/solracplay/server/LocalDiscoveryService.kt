@@ -169,10 +169,10 @@ object LocalDiscoveryService {
                     currentHeader = null
                     val title = header.substringAfterLast(",").trim().ifBlank { "Canal sin nombre" }
                     if (!title.contains(term, ignoreCase = true)) continue
-                    val channelId = Regex("tvg-id=\\"([^\\"]+)\\"").find(header)?.groupValues?.get(1)
+                    val channelId = Regex("""tvg-id="([^"]+)"""").find(header)?.groupValues?.get(1)
                         ?: title.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
-                    val logo = Regex("tvg-logo=\\"([^\\"]+)\\"").find(header)?.groupValues?.get(1)
-                    val group = Regex("group-title=\\"([^\\"]+)\\"").find(header)?.groupValues?.get(1)
+                    val logo = Regex("""tvg-logo="([^"]+)"""").find(header)?.groupValues?.get(1)
+                    val group = Regex("""group-title="([^"]+)"""").find(header)?.groupValues?.get(1)
                     val result = JSONObject()
                         .put("id", "iptv:$channelId")
                         .put("providerName", "IPTV-org (directorio comunitario)")
