@@ -44,6 +44,7 @@ import com.solractabmx.solracplay.metadata.MetadataCandidate
 import com.solractabmx.solracplay.metadata.MetadataRepository
 import com.solractabmx.solracplay.series.SeriesRepository
 import com.solractabmx.solracplay.series.TvmazeShowCandidate
+import com.solractabmx.solracplay.sources.SourceManagerScreen
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -176,6 +177,11 @@ private fun MoreScreen(
     val db = remember { LocalLibraryDatabase.get(context) }
     var history by remember { mutableStateOf(db.getHistory(100)) }
     var favorites by remember { mutableStateOf(db.getFavorites()) }
+    var showSourceManager by remember { mutableStateOf(false) }
+    if (showSourceManager) {
+        SourceManagerScreen(onBack = { showSourceManager = false })
+        return
+    }
 
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 18.dp),
@@ -213,6 +219,14 @@ private fun MoreScreen(
                 }
                 PreferenceSwitch("Recordar posición de reproducción", preferences.rememberPosition) {
                     onPreferencesChange(preferences.copy(rememberPosition = it))
+                }
+            }
+        }
+        item {
+            SettingsSection("FUENTES AUDIOVISUALES") {
+                Text("Administra enlaces por película y episodio, revisa licencias y comprueba compatibilidad técnica.")
+                Button(onClick = { showSourceManager = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Abrir administrador de fuentes")
                 }
             }
         }
