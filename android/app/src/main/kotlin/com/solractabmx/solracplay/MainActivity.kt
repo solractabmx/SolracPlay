@@ -507,6 +507,15 @@ private fun DiscoveryCatalogScreen(
                 Text(it.results.size.toString() + " resultados · " +
                     it.providersSearched.size + " fuentes consultadas",
                     color = Color.LightGray, fontSize = 12.sp)
+                it.results.take(3).forEach { candidate ->
+                    if (candidate.rankingReason.isNotBlank()) {
+                        Text(
+                            "Selección inteligente · " + candidate.title + ": " + candidate.rankingReason,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
+                            fontSize = 10.sp
+                        )
+                    }
+                }
                 it.warnings.forEach { warning ->
                     Text("Aviso: " + warning, color = Color(0xFFFFC66D), fontSize = 11.sp)
                 }
