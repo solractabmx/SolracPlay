@@ -155,7 +155,7 @@ object LocalServerManager {
                     val episodeCount = runCatching { JSONObject(response).optJSONArray("episodes")?.length() ?: 0 }.getOrDefault(0)
                     val warningCount = runCatching { JSONObject(response).optJSONArray("warnings")?.length() ?: 0 }.getOrDefault(0)
                     if (!SourceProviderSettings.isEnabled("tvmaze")) {
-                        SourceProviderDiagnostics.recordFailure("tvmaze", android.os.SystemClock.elapsedRealtime() - diagnosticStarted, "Proveedor desactivado por el usuario.")
+                        SourceProviderDiagnostics.recordSkipped("tvmaze", android.os.SystemClock.elapsedRealtime() - diagnosticStarted, "Proveedor desactivado por el usuario.")
                     } else if (warningCount > 0) {
                         SourceProviderDiagnostics.recordFailure("tvmaze", android.os.SystemClock.elapsedRealtime() - diagnosticStarted, "TVmaze devolvió advertencias al cargar detalles.")
                     } else {
