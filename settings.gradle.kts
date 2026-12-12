@@ -15,5 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "SolracPlay"
-include(":app")
-project(":app").projectDir = file("android/app")
+include(":android:app")
