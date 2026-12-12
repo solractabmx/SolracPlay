@@ -226,6 +226,20 @@ class CatalogDatabase private constructor(context: Context) :
         return result
     }
 
+    fun getItemsByIds(ids: List<String>): List<CatalogItem> {
+        if (ids.isEmpty()) return emptyList()
+        val safeIds = ids.distinct().take(200)
+        val placeholders = safeIds.joinToString(",") { "?" }
+        val result = mutableListOf<CatalogItem>()
+        readableDatabase.query(
+            "catalog_items", null, "id IN ($placeholders)",
+            safeIds.toTypedArray(), null, null, "updated_at DESC"
+        ).use { cursor ->
+            while (cursor.moveToNext()) result += cursor.toCatalogItem()
+        }
+        return result
+    }
+
     fun getSeasons(seriesId: String): List<CatalogSeason> {
         val result = mutableListOf<CatalogSeason>()
         readableDatabase.query(
