@@ -105,3 +105,13 @@ La habilitación de un proveedor solo controla si se consulta su catálogo. No e
 El panel Centro de proveedores permite activar o pausar cada adaptador, ajustar su máximo de resultados y restablecer valores predeterminados. Las preferencias se almacenan en SharedPreferences del dispositivo; no se envían a un servidor remoto. Los límites efectivos se aplican a Internet Archive, Wikimedia Commons, NASA Media Library e IPTV-org. El endpoint local `GET /api/discovery/providers` muestra la configuración efectiva y el máximo permitido.
 
 El interruptor controla exclusivamente las consultas de catálogo. No modifica `rightsStatus`, `playable`, la licencia ni la elegibilidad de Media3. TVmaze continúa limitado a metadatos de series y no ofrece streams.
+
+## Diagnóstico local de proveedores (0.14.0)
+El panel de proveedores muestra diagnósticos derivados de consultas reales de catálogo: último estado, hora, latencia, cantidad de resultados, número de consultas, tasa histórica de éxito y último error. Los datos se guardan localmente en SharedPreferences. El endpoint `GET /api/discovery/diagnostics` expone el resumen técnico sin credenciales ni URLs de streams.
+
+Estados:
+- `ONLINE`: la consulta del catálogo respondió y se procesó.
+- `ERROR`: la consulta devolvió un error o advertencias de proveedor.
+- `PAUSED`: el proveedor estaba desactivado cuando se solicitó su catálogo.
+
+Estos indicadores no son una prueba de reproducción, no comprueban derechos y no autorizan ningún stream. Un proveedor puede responder correctamente y aun así no tener contenido reproducible.
