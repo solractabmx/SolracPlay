@@ -35,6 +35,7 @@ import com.solractabmx.solracplay.catalog.EpisodePlaybackProgress
 import com.solractabmx.solracplay.catalog.MediaKind
 import com.solractabmx.solracplay.settings.AppPreferences
 import com.solractabmx.solracplay.settings.PreferencesStore
+import com.solractabmx.solracplay.recommendations.RecommendationProfile
 import com.solractabmx.solracplay.discovery.DiscoveredMedia
 import com.solractabmx.solracplay.discovery.DiscoveryRepository
 import com.solractabmx.solracplay.discovery.DiscoveryResult
@@ -252,6 +253,15 @@ private fun MoreScreen(
         }
         item {
             SettingsSection("PRIVACIDAD Y SEGURIDAD") {
+                PreferenceSwitch("Recomendaciones personalizadas", preferences.recommendationsEnabled) {
+                    onPreferencesChange(preferences.copy(recommendationsEnabled = it))
+                }
+                Text("Tus señales de favoritos, historial y términos de búsqueda se procesan y guardan solo en este dispositivo.",
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f), fontSize = 12.sp)
+                TextButton(onClick = {
+                    RecommendationProfile.clear(context)
+                    onPreferencesChange(preferences.copy(recommendationsEnabled = true))
+                }) { Text("Reiniciar aprendizaje de recomendaciones") }
                 PreferenceSwitch("Abrir fuentes externas con validación", preferences.safeExternalLinks) {
                     onPreferencesChange(preferences.copy(safeExternalLinks = it))
                 }
@@ -397,6 +407,7 @@ private fun DiscoveryCatalogScreen(
         error = null
         scope.launch {
             try {
+                RecommendationProfile.recordSearch(context, query)
                 val searchResult = if (categoryFilter == "series") {
                     DiscoveryRepository.searchSeries(context, LocalServerManager.BASE_URL, query, forceRefresh)
                 } else {
@@ -436,10 +447,14 @@ private fun DiscoveryCatalogScreen(
             categoryFilter != "movie" || item.kind in setOf(MediaKind.MOVIE, MediaKind.DOCUMENTARY)
         }.map { it.toMediaItem() }
     }
-    val recommendations = remember(response, query) {
-        if (heading == "Descubre" && query.isBlank()) CatalogRepository.recommendations(context, 12)
-            .map { it.toMediaItem() } else emptyList()
+    val recommendationEntries = remember(response, query, preferences.recommendationsEnabled) {
+        if (heading == "Descubre" && query.isBlank()) CatalogRepository.recommendations(context, 12, preferences.recommendationsEnabled)
+        else emptyList()
     }
+    val recommendationReasons = remember(recommendationEntries) {
+        recommendationEntries.associate { it.item.id to it.reason }
+    }
+    val recommendations = recommendationEntries.map { it.item.toMediaItem() }
     val continueItems = remember(response, query) {
         if (heading == "Descubre" && query.isBlank()) CatalogRepository.continueExploring(context, 8)
             .map { it.toMediaItem() } else emptyList()
@@ -619,6 +634,9 @@ private fun DiscoveryCatalogScreen(
                         Text(media.year + " · " + media.country,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f), fontSize = 11.sp)
                         Text(media.description, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f), maxLines = 4)
+                        recommendationReasons[media.id]?.takeIf { it.isNotBlank() }?.let { reason ->
+                            Text("Porque te puede interesar: $reason", color = Accent, fontSize = 11.sp, maxLines = 2)
+                        }
                         Text("Ficha y fuentes →", color = Accent, fontWeight = FontWeight.SemiBold)
                     }
                 }
