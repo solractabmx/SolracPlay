@@ -23,3 +23,7 @@ Base URL Android: `http://localhost:8787` (solo loopback; no se expone a la red 
 Los metadatos no son evidencia de derechos. Una coincidencia en Wikidata no añade streams, no modifica licencias de contenido y no marca fuentes como reproducibles. Todo resultado externo sigue sujeto a revisión individual.
 
 La reproducción solo se habilitará para una fuente individual con derechos verificados, URL HTTPS compatible y evidencia de autorización. La descarga es secundaria y depende de los permisos específicos del contenido.
+
+
+## Integración en la ficha Android
+La pantalla de detalle permite buscar candidatos de Wikidata, revisar sus datos y confirmar manualmente uno. Al aceptarlo, guarda los campos descriptivos, créditos y la procedencia de metadatos en SQLite. La tabla de procedencia conserva proveedor, ID externo, URL de entidad, licencia CC0, atribución y fecha de recuperación. La migración de catálogo v1 a v2 crea esta tabla sin borrar títulos ni relaciones existentes.
