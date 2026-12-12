@@ -58,6 +58,7 @@ fun Media3Player(
     DisposableEffect(player) {
         if (player == null) {
             errorMessage = "La fuente debe ser una URL HTTPS válida."
+            onDispose { }
         } else {
             val listener = object : Player.Listener {
                 override fun onPlayerError(error: PlaybackException) {
@@ -72,7 +73,6 @@ fun Media3Player(
                 player.release()
             }
         }
-        onDispose { }
     }
 
     LaunchedEffect(player) {
