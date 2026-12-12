@@ -62,7 +62,7 @@ object TvmazeSeriesProvider {
 
         val response = JSONObject()
             .put("provider", "TVmaze")
-            .put("license", "CC BY-SA")
+            .put("license", "CC BY-SA 4.0")
             .put("licenseUrl", "https://creativecommons.org/licenses/by-sa/4.0/")
             .put("attribution", "Datos de TVmaze, usados bajo CC BY-SA. Consulta tvmaze.com.")
             .put("results", results)
@@ -144,7 +144,7 @@ object TvmazeSeriesProvider {
 
         val result = JSONObject()
             .put("provider", "TVmaze")
-            .put("license", "CC BY-SA")
+            .put("license", "CC BY-SA 4.0")
             .put("licenseUrl", "https://creativecommons.org/licenses/by-sa/4.0/")
             .put("attribution", "Datos de TVmaze, usados bajo CC BY-SA. Consulta tvmaze.com.")
             .put("show", JSONObject()
