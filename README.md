@@ -39,12 +39,16 @@ Internet Archive, Wikimedia Commons y NASA Image and Video Library se consultan 
 - `server/` y `web/` se mantienen como módulos independientes para desarrollo y expansión futura.
 
 ## Estado de desarrollo
-Versión de trabajo de la interfaz: **0.3.0**. La arquitectura de catálogo 0.4.0 está en desarrollo.
+Versión de trabajo: **0.4.0** (integración inicial del catálogo).
 
 Implementado en esta etapa:
 - Servidor Ktor local.
 - Búsqueda inicial en Internet Archive, Wikimedia Commons y NASA Image and Video Library.
 - Modelos normalizados para películas, series, documentales, episodios, TV y colecciones.
+- Los resultados descubiertos se guardan en una base SQLite de catálogo separada de favoritos e historial.
+- Inicio muestra una sección para continuar explorando y recomendaciones locales ordenadas por similitud básica de tipo y país.
+- Búsqueda local con filtros combinables de tipo, año, país y género; el proveedor externo sigue ofreciendo búsqueda por texto.
+- Resultados con arte de portada y fichas con secciones para sinopsis, créditos, temporadas, episodios y evidencia de fuentes.
 - Base SQLite independiente para catálogo, temporadas, episodios, fuentes con evidencia de derechos y créditos.
 - Filtros locales por texto, tipo, año, país, género e idioma.
 - Preferencias persistentes de tema, idioma, subtítulos, audio y reproducción.
@@ -57,9 +61,9 @@ Implementado en esta etapa:
 Pendiente:
 - Aplicar el idioma elegido a todos los textos de la interfaz (por ahora la preferencia se guarda, pero la traducción integral está pendiente).
 - Vistas completas y gestión del historial/favoritos.
-- Conectar la nueva base de catálogo con la interfaz y los adaptadores de proveedores.
+- Enriquecer los proveedores con metadatos reales de reparto, géneros, temporadas y episodios; las estructuras y pantallas están listas, pero no se inventan datos que el proveedor no entregue.
 - Recomendaciones, filtros y novedades.
 - Verificación de derechos por elemento y fuentes reproducibles.
 - Reproductor conectado a fuentes verificadas y preferencias de subtítulos/audio.
 
-**La compilación y las pruebas en dispositivo se harán cuando completemos la arquitectura y los módulos principales, como se acordó.**
+**La compilación y las pruebas en dispositivo se harán cuando completemos la arquitectura y los módulos principales, como se acordó. Esta versión aún no ha sido compilada ni validada en dispositivo.**
