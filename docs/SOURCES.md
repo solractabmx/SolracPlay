@@ -49,7 +49,7 @@ La descarga es secundaria y solo podrá habilitarse cuando los derechos del elem
 10. Los datos de Wikidata enriquecen la ficha, pero no certifican que una película, imagen o stream sea de dominio público.
 
 ## Enriquecimiento de catálogo
-El proveedor Wikidata devuelve candidatos separados y puntuados por coincidencia textual. No se fusionan automáticamente con una película. La aplicación deberá pedir o realizar una validación de identidad usando título, año y contexto antes de guardar los metadatos. La caché actual es temporal en memoria del proceso (12 horas); una siguiente iteración podrá persistirla en SQLite.
+Wikidata devuelve candidatos separados y puntuados por coincidencia textual. La ficha Android exige confirmación manual antes de guardar una coincidencia. La caché actual es temporal en memoria del proceso (12 horas). TVmaze aporta los datos de series, temporadas y episodios bajo CC BY-SA 4.0; la pantalla también exige selección manual y conserva la procedencia en SQLite.
 
 
 ## Metadatos de series con TVmaze
