@@ -12,7 +12,7 @@ import io.ktor.server.request.queryParameters
 
 /** Private loopback-only API; it is not exposed to the local network. */
 object LocalServerManager {
-    const val BASE_URL = "http://127.0.0.1:8787"
+    const val BASE_URL = "http://localhost:8787"
     private var engine: ApplicationEngine? = null
 
     @Synchronized
