@@ -724,6 +724,21 @@ private fun DetailScreen(media: MediaItem, preferences: AppPreferences, onBack: 
     var seasons by remember(media.id) { mutableStateOf(catalogEntry?.let { catalog.getSeasons(it.id) }.orEmpty()) }
     var credits by remember(media.id) { mutableStateOf(catalog.getCredits(media.id)) }
     val sources = remember(media.id) { catalog.getSources(media.id) }
+    val playableMovieSource = remember(sources) {
+        sources.firstOrNull { source ->
+            source.playable &&
+                source.transportStatus == "ONLINE" &&
+                source.rightsStatus in setOf(
+                    com.solractabmx.solracplay.catalog.RightsStatus.VERIFIED_PUBLIC_DOMAIN,
+                    com.solractabmx.solracplay.catalog.RightsStatus.VERIFIED_OPEN_LICENSE,
+                    com.solractabmx.solracplay.catalog.RightsStatus.AUTHORIZED_PROVIDER
+                ) &&
+                source.pageUrl.startsWith("https://", true) &&
+                source.licenseUrl?.startsWith("https://", true) == true &&
+                source.streamUrl?.startsWith("https://", true) == true &&
+                source.checkedAt != null
+        }
+    }
     var metadataSources by remember(media.id) { mutableStateOf(catalog.getMetadataProvenance(media.id)) }
     val scope = rememberCoroutineScope()
     var metadataCandidates by remember(media.id) { mutableStateOf<List<MetadataCandidate>>(emptyList()) }
@@ -751,6 +766,7 @@ private fun DetailScreen(media: MediaItem, preferences: AppPreferences, onBack: 
         orderedEpisodes.filter { episode ->
             catalog.getEpisodeSources(episode.id).any { source ->
                 source.playable &&
+                    source.transportStatus == "ONLINE" &&
                     source.rightsStatus in setOf(
                         com.solractabmx.solracplay.catalog.RightsStatus.VERIFIED_PUBLIC_DOMAIN,
                         com.solractabmx.solracplay.catalog.RightsStatus.VERIFIED_OPEN_LICENSE,
@@ -1408,8 +1424,9 @@ private fun DetailScreen(media: MediaItem, preferences: AppPreferences, onBack: 
                             MetadataRow("Estado", source.rightsStatus.wireValue)
                             source.attribution?.let { MetadataRow("Atribución", it) }
                             Text(
-                                if (source.playable) "Fuente autorizada y habilitada" else "Reproducción pendiente de revisión · solo enlace externo",
-                                color = if (source.playable) Color(0xFF4ADE80) else Color(0xFFFBBF24),
+                                if (source.playable && source.transportStatus == "ONLINE") "Fuente autorizada y en línea"
+                                else "Reproducción pendiente o fuente fuera de línea",
+                                color = if (source.playable && source.transportStatus == "ONLINE") Color(0xFF4ADE80) else Color(0xFFFBBF24),
                                 fontSize = 12.sp
                             )
                             Text(
@@ -1455,8 +1472,15 @@ private fun DetailScreen(media: MediaItem, preferences: AppPreferences, onBack: 
         }
         item {
             Text("REPRODUCCIÓN", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            if (media.rightsVerified && !media.playbackUrl.isNullOrBlank()) {
-                Media3Player(media.playbackUrl, media.title, Modifier.fillMaxWidth().height(240.dp))
+            val authorizedUrl = playableMovieSource?.streamUrl
+                ?: media.playbackUrl?.takeIf { media.rightsVerified && it.startsWith("https://", true) }
+            if (!isSeries && !authorizedUrl.isNullOrBlank()) {
+                Media3Player(authorizedUrl, media.title, Modifier.fillMaxWidth().height(240.dp))
+            } else if (isSeries) {
+                Text(
+                    "Los episodios se reproducen desde sus propias fuentes verificadas en la sección de temporadas.",
+                    Modifier.padding(12.dp), color = Color.LightGray
+                )
             } else {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Text(
