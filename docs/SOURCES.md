@@ -13,7 +13,7 @@ La descarga es secundaria y solo podrá habilitarse cuando los derechos del elem
 | Internet Archive | Catálogo audiovisual | Buscar películas, cortos y documentales | Revisar derechos/uso del ítem individual; no asumir que todo el catálogo es reutilizable |
 | Wikimedia Commons | API de medios | Buscar archivos audiovisuales | Guardar licencia, autor, atribución y URL de la página del archivo |
 | NASA Image and Video Library | API multimedia pública | Buscar videos científicos, espaciales y documentales | Mantener revisión por recurso; comprobar aviso de uso y derechos de terceros |
-| Wikidata | Base de conocimiento abierta | Enriquecer fichas con título original, géneros, países, fechas, reparto y dirección | Datos CC0; validar la identidad de la obra y conservar entidad/atribución |
+| Wikidata | Base de conocimiento abierta | Enriquecer fichas con título original, géneros, países, fechas, reparto y dirección | Datos CC0; validar la identidad de la obra y conservar entidad/atribución |\n| TVmaze | Catálogo de televisión | Buscar series, temporadas, episodios, reparto y equipo | Datos CC BY-SA 4.0; atribuir y cumplir ShareAlike; no usar como fuente de video |
 
 ## Directorios y políticas
 - IPTV-org: https://github.com/iptv-org/iptv
@@ -27,7 +27,7 @@ La descarga es secundaria y solo podrá habilitarse cuando los derechos del elem
 - Aviso de uso NASA: https://www.nasa.gov/nasa-brand-center/images-and-media/
 - Wikidata: https://www.wikidata.org/
 - Wikidata API: https://www.wikidata.org/w/api.php
-- Licencia de datos Wikidata: https://creativecommons.org/publicdomain/zero/1.0/
+- Licencia de datos Wikidata: https://creativecommons.org/publicdomain/zero/1.0/\n- TVmaze API: https://www.tvmaze.com/api\n- Licencia TVmaze CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
 
 ## Estados de derechos
 - `VERIFIED_PUBLIC_DOMAIN`: dominio público verificado para el territorio previsto.
@@ -50,3 +50,9 @@ La descarga es secundaria y solo podrá habilitarse cuando los derechos del elem
 
 ## Enriquecimiento de catálogo
 El proveedor Wikidata devuelve candidatos separados y puntuados por coincidencia textual. No se fusionan automáticamente con una película. La aplicación deberá pedir o realizar una validación de identidad usando título, año y contexto antes de guardar los metadatos. La caché actual es temporal en memoria del proceso (12 horas); una siguiente iteración podrá persistirla en SQLite.
+
+
+## Metadatos de series con TVmaze
+TVmaze ofrece endpoints públicos para buscar series, consultar la ficha, temporadas, episodios, reparto y equipo. La API pública es gratuita, sin clave, con límites de uso documentados. La licencia de sus datos es CC BY-SA: SolracPlay conserva el proveedor, ID externo, URL de la serie, atribución y licencia en la procedencia local. Los datos derivados deben respetar la condición ShareAlike; no se deben presentar como datos de dominio público o CC0.
+
+La pantalla muestra candidatos y exige seleccionar la serie correcta antes de importar. Se guardan temporadas y episodios con los identificadores externos de TVmaze; los episodios sin número de temporada/episodio explícito se omiten en vez de inventar numeración. TVmaze solo entrega metadatos: no proporciona derechos para retransmitir ni enlaces de reproducción en esta integración.
