@@ -34,6 +34,29 @@ object LocalServerManager {
                         ContentType.Application.Json
                     )
                 }
+                get("/api/discovery/providers") {
+                    val providers = JSONArray()
+                    SourceProviderRegistry.all().forEach { provider ->
+                        providers.put(
+                            JSONObject()
+                                .put("id", provider.id)
+                                .put("name", provider.displayName)
+                                .put("category", provider.category.name)
+                                .put("homepage", provider.homepage)
+                                .put("catalogUrl", provider.apiOrCatalogUrl)
+                                .put("attribution", provider.attribution)
+                                .put("enabled", provider.enabledByDefault)
+                                .put("maxResultsPerSearch", provider.maxResultsPerSearch)
+                                .put("requiresItemRightsReview", provider.requiresItemRightsReview)
+                        )
+                    }
+                    call.respondText(
+                        JSONObject().put("providers", providers)
+                            .put("policy", "Metadata discovery only; no provider enables playback.")
+                            .toString(),
+                        ContentType.Application.Json
+                    )
+                }
                 get("/api/discovery/search") {
                     val query = call.request.queryParameters["q"].orEmpty()
                     val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 20
