@@ -87,35 +87,35 @@ object LocalServerManager {
                 }
                 get("/api/series/search") {
                     val query = call.request.queryParameters["q"].orEmpty()
-                    val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 5
-                    val response = runCatching {
-                        TvmazeSeriesProvider.search(query, limit)
+                    val requested = call.request.queryParameters["limit"]?.toIntOrNull() ?: 5
+                    val response = if (!SourceProviderSettings.isEnabled("tvmaze")) {
+                        JSONObject().put("provider", "TVmaze").put("results", JSONArray())
+                            .put("warnings", JSONArray().put("TVmaze está pausado en el Centro de proveedores."))
+                            .toString()
+                    } else runCatching {
+                        TvmazeSeriesProvider.search(query, minOf(requested.coerceAtLeast(1), SourceProviderSettings.limit("tvmaze")))
                     }.getOrElse { error ->
-                        JSONObject()
-                            .put("provider", "TVmaze")
-                            .put("results", JSONArray())
-                            .put("warnings", JSONArray().put(
-                                error.message ?: "No se pudieron buscar series."
-                            ))
+                        JSONObject().put("provider", "TVmaze").put("results", JSONArray())
+                            .put("warnings", JSONArray().put(error.message ?: "No se pudieron buscar series."))
                             .toString()
                     }
                     call.respondText(response, ContentType.Application.Json)
                 }
                 get("/api/series/details") {
                     val id = call.request.queryParameters["id"]?.toIntOrNull() ?: -1
-                    val response = runCatching {
+                    val response = if (!SourceProviderSettings.isEnabled("tvmaze")) {
+                        JSONObject().put("provider", "TVmaze").put("show", JSONObject.NULL)
+                            .put("seasons", JSONArray()).put("episodes", JSONArray())
+                            .put("cast", JSONArray()).put("crew", JSONArray())
+                            .put("warnings", JSONArray().put("TVmaze está pausado en el Centro de proveedores."))
+                            .toString()
+                    } else runCatching {
                         TvmazeSeriesProvider.details(id)
                     }.getOrElse { error ->
-                        JSONObject()
-                            .put("provider", "TVmaze")
-                            .put("show", JSONObject.NULL)
-                            .put("seasons", JSONArray())
-                            .put("episodes", JSONArray())
-                            .put("cast", JSONArray())
-                            .put("crew", JSONArray())
-                            .put("warnings", JSONArray().put(
-                                error.message ?: "No se pudieron cargar temporadas y episodios."
-                            ))
+                        JSONObject().put("provider", "TVmaze").put("show", JSONObject.NULL)
+                            .put("seasons", JSONArray()).put("episodes", JSONArray())
+                            .put("cast", JSONArray()).put("crew", JSONArray())
+                            .put("warnings", JSONArray().put(error.message ?: "No se pudieron cargar temporadas y episodios."))
                             .toString()
                     }
                     call.respondText(response, ContentType.Application.Json)
