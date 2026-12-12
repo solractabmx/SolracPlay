@@ -80,6 +80,14 @@
 - Source records can be removed from the local manager.
 - No build or device tests have been run; compilation remains deferred as requested.
 
+## Milestone 0.10.0 — source health monitoring and link-only review
+- Added a WorkManager periodic check every 24 hours with a connected-network constraint and a manual scan in the source manager.
+- Rechecks HTTPS response and audiovisual MIME without following redirects.
+- SQLite schema v5 stores transport status (UNKNOWN/ONLINE/OFFLINE) separately from rights status.
+- A failed technical recheck disables a previously playable source; a successful recheck never grants rights or promotes a review-only source.
+- Unverified/review-required sources expose only external origin/direct links. They are never passed to Media3.
+- No app compilation or device tests have been run; build validation remains deferred as requested.
+
 ## Next implementation
 1. Add candidate validation that compares title and year before recommending a match; keep manual confirmation.
 2. Persist a durable metadata response cache with expiry and explicit refresh.
