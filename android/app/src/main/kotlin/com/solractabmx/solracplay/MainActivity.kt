@@ -134,11 +134,11 @@ fun SolracPlayApp() {
                     Box(Modifier.weight(1f)) {
                         when (tab) {
                             "TV" -> TvScreen()
-                            "Series" -> DiscoveryCatalogScreen("Series", "series") { media ->
+                            "Series" -> DiscoveryCatalogScreen("Series", "series", preferences.recommendationsEnabled) { media ->
                                 LocalLibraryDatabase.get(context).recordHistory(media.id, media.title, media.category, media.year, media.providerPageUrl)
                                 selected = media
                             }
-                            "Películas" -> DiscoveryCatalogScreen("Películas", "movie") { media ->
+                            "Películas" -> DiscoveryCatalogScreen("Películas", "movie", preferences.recommendationsEnabled) { media ->
                                 LocalLibraryDatabase.get(context).recordHistory(media.id, media.title, media.category, media.year, media.providerPageUrl)
                                 selected = media
                             }
@@ -260,7 +260,6 @@ private fun MoreScreen(
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f), fontSize = 12.sp)
                 TextButton(onClick = {
                     RecommendationProfile.clear(context)
-                    onPreferencesChange(preferences.copy(recommendationsEnabled = true))
                 }) { Text("Borrar aprendizaje de búsquedas") }
                 PreferenceSwitch("Abrir fuentes externas con validación", preferences.safeExternalLinks) {
                     onPreferencesChange(preferences.copy(safeExternalLinks = it))
@@ -408,7 +407,7 @@ private fun DiscoveryCatalogScreen(
         error = null
         scope.launch {
             try {
-                RecommendationProfile.recordSearch(context, query)
+                if (recommendationsEnabled) RecommendationProfile.recordSearch(context, query)
                 val searchResult = if (categoryFilter == "series") {
                     DiscoveryRepository.searchSeries(context, LocalServerManager.BASE_URL, query, forceRefresh)
                 } else {
