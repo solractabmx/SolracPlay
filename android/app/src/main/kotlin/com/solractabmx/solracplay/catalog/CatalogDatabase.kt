@@ -566,6 +566,18 @@ class CatalogDatabase private constructor(context: Context) :
         return result
     }
 
+    /** Returns the locally indexed catalog entries for the source manager. */
+    fun getAllItems(): List<CatalogItem> = search(CatalogFilter(limit = 500))
+
+    /** Removes a source without touching the catalog item or episode metadata. */
+    fun deleteSource(sourceId: String, episodeSource: Boolean) {
+        writableDatabase.delete(
+            if (episodeSource) "catalog_episode_sources" else "catalog_sources",
+            "id=?",
+            arrayOf(sourceId)
+        )
+    }
+
     fun getCredits(mediaId: String): List<CatalogCredit> {
         val result = mutableListOf<CatalogCredit>()
         readableDatabase.query(
