@@ -91,7 +91,7 @@ fun SolracPlayApp() {
         onBackground = Color(0xFF171522), onSurface = Color(0xFF171522)
     )
     MaterialTheme(colorScheme = colors) {
-        Surface(Modifier.fillMaxSize(), color = Ink) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             if (selected != null) {
                 DetailScreen(selected!!, onBack = { selected = null })
             } else {
@@ -125,7 +125,7 @@ fun SolracPlayApp() {
                             }
                         }
                     }
-                    NavigationBar(containerColor = Panel) {
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                         listOf("Inicio", "Películas", "Series", "TV", "Más").forEach { label ->
                             NavigationBarItem(
                                 selected = tab == label,
@@ -204,7 +204,15 @@ private fun MoreScreen(
                 val history = remember { db.getHistory(100) }
                 val favorites = remember { db.getFavorites() }
                 MetadataRow("Elementos en historial", history.size.toString())
+                history.take(5).forEach { entry ->
+                    Text("• " + entry.title + " · " + entry.year,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.82f), fontSize = 13.sp)
+                }
                 MetadataRow("Favoritos guardados", favorites.size.toString())
+                favorites.take(5).forEach { entry ->
+                    Text("★ " + entry.title + " · " + entry.year,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.82f), fontSize = 13.sp)
+                }
                 MetadataRow("Servidor interno", "Ktor · localhost:8787")
                 MetadataRow("Cuenta de usuario", "No requerida")
             }
@@ -341,7 +349,7 @@ private fun DiscoveryCatalogScreen(
         items(displayed, key = { it.id }) { media ->
             Card(
                 Modifier.fillMaxWidth().clickable { onSelect(media) },
-                colors = CardDefaults.cardColors(containerColor = Panel),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Column(Modifier.padding(16.dp)) {
@@ -424,7 +432,7 @@ private fun DetailScreen(media: MediaItem, onBack: () -> Unit) {
             if (media.rightsVerified && !media.playbackUrl.isNullOrBlank()) {
                 Media3Player(media.playbackUrl, media.title, Modifier.fillMaxWidth().height(240.dp))
             } else {
-                Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Text(
                         "Reproducción deshabilitada: esta fuente requiere revisión individual de derechos y autorización.",
                         Modifier.padding(16.dp), color = Color.LightGray
