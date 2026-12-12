@@ -508,7 +508,12 @@ private fun DiscoveryCatalogScreen(
 
 private fun DiscoveredMedia.toMediaItem(): MediaItem {
     val type = mediaType.lowercase()
-    val category = if (type in listOf("series", "tv", "show")) "Serie" else "Película / Video"
+    val category = when {
+        type in listOf("series", "tv", "show") -> "Serie"
+        type in listOf("documentary", "documentaries") -> "Documental"
+        type in listOf("live", "channel") -> "Televisión"
+        else -> "Película / Video"
+    }
     return MediaItem(
         id = id, title = title, category = category,
         year = year.ifBlank { "Año no disponible" },
