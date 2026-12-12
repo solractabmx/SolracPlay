@@ -47,11 +47,14 @@ fun Media3Player(
     progressSeriesId: String? = null,
     progressEpisodeId: String? = null,
     rememberPosition: Boolean = true,
-    onProgressSaved: ((EpisodePlaybackProgress) -> Unit)? = null
+    startPlayback: Boolean = false,
+    onProgressSaved: ((EpisodePlaybackProgress) -> Unit)? = null,
+    onEpisodeEnded: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val persistenceScope = rememberCoroutineScope()
     val currentOnProgressSaved by rememberUpdatedState(onProgressSaved)
+    val currentOnEpisodeEnded by rememberUpdatedState(onEpisodeEnded)
     var errorMessage by remember(sourceUrl) { mutableStateOf<String?>(null) }
 
     val parsedUri = remember(sourceUrl) { runCatching { Uri.parse(sourceUrl) }.getOrNull() }
@@ -65,7 +68,7 @@ fun Media3Player(
                 mediaItemBuilder.setMimeType("application/x-mpegURL")
             }
             setMediaItem(mediaItemBuilder.build())
-            playWhenReady = false
+            playWhenReady = startPlayback
             prepare()
         }
     }
@@ -114,7 +117,10 @@ fun Media3Player(
                 }
 
                 override fun onPlaybackStateChanged(playbackState: Int) {
-                    if (playbackState == Player.STATE_ENDED) persistProgress(completed = true)
+                    if (playbackState == Player.STATE_ENDED) {
+                        persistProgress(completed = true)
+                        currentOnEpisodeEnded?.invoke()
+                    }
                 }
             }
             player.addListener(listener)
