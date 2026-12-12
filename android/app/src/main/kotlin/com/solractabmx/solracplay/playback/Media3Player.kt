@@ -81,6 +81,7 @@ fun Media3Player(
                 if (episodeId.isNullOrBlank() || seriesId.isNullOrBlank() || !rememberPosition) return
                 val duration = player.duration.takeIf { it > 0L } ?: 0L
                 val position = if (completed && duration > 0L) duration else player.currentPosition.coerceAtLeast(0L)
+                if (position <= 0L && !completed) return
                 val snapshot = EpisodePlaybackProgress(
                     episodeId = episodeId,
                     seriesId = seriesId,
@@ -118,7 +119,12 @@ fun Media3Player(
             }
             player.addListener(listener)
             onDispose {
-                runCatching { persistProgress(waitForIo = true) }
+                runCatching {
+                    persistProgress(
+                        completed = player.playbackState == Player.STATE_ENDED,
+                        waitForIo = true
+                    )
+                }
                 player.removeListener(listener)
                 player.release()
             }
