@@ -68,10 +68,11 @@ fun Media3Player(
                 mediaItemBuilder.setMimeType("application/x-mpegURL")
             }
             setMediaItem(mediaItemBuilder.build())
-            playWhenReady = startPlayback
+            playWhenReady = false
             prepare()
         }
     }
+    val shouldAutoStart = remember(player) { startPlayback }
 
     DisposableEffect(player) {
         if (player == null) {
@@ -139,30 +140,35 @@ fun Media3Player(
 
     LaunchedEffect(player, progressEpisodeId, progressSeriesId, rememberPosition) {
         errorMessage = if (player == null) "Fuente no válida o insegura." else null
-        if (player != null && rememberPosition &&
-            !progressEpisodeId.isNullOrBlank() && !progressSeriesId.isNullOrBlank()
-        ) {
-            val saved = withContext(Dispatchers.IO) {
-                CatalogDatabase.get(context).getEpisodeProgress(progressEpisodeId)
+        if (player != null) {
+            val canRememberEpisode = rememberPosition &&
+                !progressEpisodeId.isNullOrBlank() && !progressSeriesId.isNullOrBlank()
+            if (canRememberEpisode) {
+                val saved = withContext(Dispatchers.IO) {
+                    CatalogDatabase.get(context).getEpisodeProgress(progressEpisodeId!!)
+                }
+                if (saved != null && !saved.completed && saved.positionMs > 0L) {
+                    player.seekTo(saved.positionMs)
+                }
             }
-            if (saved != null && !saved.completed && saved.positionMs > 0L) {
-                player.seekTo(saved.positionMs)
-            }
-            while (isActive) {
-                delay(15_000L)
-                if (player.isPlaying && player.duration > 0L) {
-                    val snapshot = EpisodePlaybackProgress(
-                        episodeId = progressEpisodeId,
-                        seriesId = progressSeriesId,
-                        positionMs = player.currentPosition.coerceAtLeast(0L),
-                        durationMs = player.duration.coerceAtLeast(0L),
-                        completed = false,
-                        lastWatchedAt = System.currentTimeMillis()
-                    )
-                    withContext(Dispatchers.IO) {
-                        CatalogDatabase.get(context).saveEpisodeProgress(snapshot)
+            if (shouldAutoStart) player.play()
+            if (canRememberEpisode) {
+                while (isActive) {
+                    delay(15_000L)
+                    if (player.isPlaying && player.duration > 0L) {
+                        val snapshot = EpisodePlaybackProgress(
+                            episodeId = progressEpisodeId!!,
+                            seriesId = progressSeriesId!!,
+                            positionMs = player.currentPosition.coerceAtLeast(0L),
+                            durationMs = player.duration.coerceAtLeast(0L),
+                            completed = false,
+                            lastWatchedAt = System.currentTimeMillis()
+                        )
+                        withContext(Dispatchers.IO) {
+                            CatalogDatabase.get(context).saveEpisodeProgress(snapshot)
+                        }
+                        currentOnProgressSaved?.invoke(snapshot)
                     }
-                    currentOnProgressSaved?.invoke(snapshot)
                 }
             }
         }
