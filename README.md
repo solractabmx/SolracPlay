@@ -39,7 +39,7 @@ Internet Archive, Wikimedia Commons y NASA Image and Video Library se consultan 
 - `server/` y `web/` se mantienen como módulos independientes para desarrollo y expansión futura.
 
 ## Estado de desarrollo
-Versión de trabajo: **0.17.1** (revisión de rendimiento y reproducción).
+Versión de trabajo: **0.17.2** (revisión de privacidad, persistencia y reproducción).
 
 Implementado en esta etapa:
 - Servidor Ktor local.
@@ -159,4 +159,10 @@ El Centro de proveedores registra las consultas reales de catálogo: estado, lat
 - Una fuente que vuelve a estar accesible puede recuperar la elegibilidad técnica solo si conserva derechos verificados y evidencia legal completa; la comprobación de conectividad nunca concede derechos.
 
 
-Versión Android: versionCode 12 · versionName 0.17.1.
+Versión Android: versionCode 13 · versionName 0.17.2.
+
+
+## Correcciones adicionales 0.17.2
+- El interruptor de personalización también se aplica a las búsquedas de Películas y Series: cuando está apagado, no se registran nuevos términos.
+- Borrar el aprendizaje de búsquedas ya no vuelve a activar la personalización.
+- La actualización de metadatos de TVmaze conserva las fuentes manuales de episodios cuyo identificador sigue existiendo; las fuentes de episodios retirados se eliminan junto con ese episodio.
