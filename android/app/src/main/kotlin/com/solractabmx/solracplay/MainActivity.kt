@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -20,6 +21,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.solractabmx.solracplay.data.LocalLibraryDatabase
+import com.solractabmx.solracplay.settings.AppPreferences
+import com.solractabmx.solracplay.settings.PreferencesStore
 import com.solractabmx.solracplay.discovery.DiscoveredMedia
 import com.solractabmx.solracplay.discovery.DiscoveryRepository
 import com.solractabmx.solracplay.discovery.DiscoveryResult
@@ -70,12 +74,23 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun SolracPlayApp() {
+    val context = LocalContext.current
     var tab by remember { mutableStateOf("Inicio") }
     var selected by remember { mutableStateOf<MediaItem?>(null) }
-    MaterialTheme(colorScheme = darkColorScheme(
+    var preferences by remember { mutableStateOf(PreferencesStore.load(context)) }
+    val dark = when (preferences.theme) {
+        "Claro" -> false
+        "Sistema" -> isSystemInDarkTheme()
+        else -> true
+    }
+    val colors = if (dark) darkColorScheme(
         background = Ink, surface = Panel, primary = Accent,
         onBackground = Color.White, onSurface = Color.White
-    )) {
+    ) else lightColorScheme(
+        background = Color(0xFFF5F6FA), surface = Color.White, primary = Color(0xFF6842C2),
+        onBackground = Color(0xFF171522), onSurface = Color(0xFF171522)
+    )
+    MaterialTheme(colorScheme = colors) {
         Surface(Modifier.fillMaxSize(), color = Ink) {
             if (selected != null) {
                 DetailScreen(selected!!, onBack = { selected = null })
@@ -92,18 +107,31 @@ fun SolracPlayApp() {
                     Box(Modifier.weight(1f)) {
                         when (tab) {
                             "TV" -> TvScreen()
-                            "Series" -> DiscoveryCatalogScreen("Series", "series") { selected = it }
-                            "Películas" -> DiscoveryCatalogScreen("Películas", "movie") { selected = it }
-                            else -> DiscoveryCatalogScreen("Descubre", null) { selected = it }
+                            "Series" -> DiscoveryCatalogScreen("Series", "series") { media ->
+                                LocalLibraryDatabase.get(context).recordHistory(media.id, media.title, media.category, media.year, media.providerPageUrl)
+                                selected = media
+                            }
+                            "Películas" -> DiscoveryCatalogScreen("Películas", "movie") { media ->
+                                LocalLibraryDatabase.get(context).recordHistory(media.id, media.title, media.category, media.year, media.providerPageUrl)
+                                selected = media
+                            }
+                            "Más" -> MoreScreen(preferences) { updated ->
+                                preferences = updated
+                                PreferencesStore.save(context, updated)
+                            }
+                            else -> DiscoveryCatalogScreen("Descubre", null) { media ->
+                                LocalLibraryDatabase.get(context).recordHistory(media.id, media.title, media.category, media.year, media.providerPageUrl)
+                                selected = media
+                            }
                         }
                     }
                     NavigationBar(containerColor = Panel) {
-                        listOf("Inicio", "Películas", "Series", "TV").forEach { label ->
+                        listOf("Inicio", "Películas", "Series", "TV", "Más").forEach { label ->
                             NavigationBarItem(
                                 selected = tab == label,
                                 onClick = { tab = label },
                                 icon = { Text(when (label) {
-                                    "Inicio" -> "⌂"; "Películas" -> "▶"; "Series" -> "▤"; else -> "▣"
+                                    "Inicio" -> "⌂"; "Películas" -> "▶"; "Series" -> "▤"; "TV" -> "▣"; else -> "⚙"
                                 }) },
                                 label = { Text(label) }
                             )
@@ -112,6 +140,127 @@ fun SolracPlayApp() {
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun MoreScreen(
+    preferences: AppPreferences,
+    onPreferencesChange: (AppPreferences) -> Unit
+) {
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(vertical = 18.dp)
+    ) {
+        item {
+            Text("Más opciones", fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Text("Personaliza SolracPlay. Tus preferencias se guardan en este dispositivo.",
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f), fontSize = 12.sp)
+        }
+        item {
+            SettingsSection("APARIENCIA") {
+                PreferenceDropdown("Tema", preferences.theme, listOf("Oscuro", "Claro", "Sistema")) {
+                    onPreferencesChange(preferences.copy(theme = it))
+                }
+                PreferenceDropdown("Idioma de la aplicación", preferences.language,
+                    listOf("Automático", "Español", "English")) {
+                    onPreferencesChange(preferences.copy(language = it))
+                }
+            }
+        }
+        item {
+            SettingsSection("REPRODUCCIÓN") {
+                PreferenceDropdown("Subtítulos", preferences.subtitleMode,
+                    listOf("Automáticos", "Siempre activados", "Desactivados")) {
+                    onPreferencesChange(preferences.copy(subtitleMode = it))
+                }
+                PreferenceDropdown("Idioma de audio", preferences.preferredAudio,
+                    listOf("Idioma del dispositivo", "Español", "English", "Original")) {
+                    onPreferencesChange(preferences.copy(preferredAudio = it))
+                }
+                PreferenceSwitch("Reproducir siguiente episodio", preferences.autoPlayNext) {
+                    onPreferencesChange(preferences.copy(autoPlayNext = it))
+                }
+                PreferenceSwitch("Recordar posición de reproducción", preferences.rememberPosition) {
+                    onPreferencesChange(preferences.copy(rememberPosition = it))
+                }
+            }
+        }
+        item {
+            SettingsSection("PRIVACIDAD Y SEGURIDAD") {
+                PreferenceSwitch("Abrir fuentes externas con validación", preferences.safeExternalLinks) {
+                    onPreferencesChange(preferences.copy(safeExternalLinks = it))
+                }
+                Text("SolracPlay no ejecuta scripts de páginas externas dentro del reproductor. Las fuentes y los enlaces se revisarán antes de habilitar la reproducción.",
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f), fontSize = 12.sp)
+            }
+        }
+        item {
+            SettingsSection("ALMACENAMIENTO LOCAL") {
+                val context = LocalContext.current
+                val db = remember { LocalLibraryDatabase.get(context) }
+                val history = remember { db.getHistory(100) }
+                val favorites = remember { db.getFavorites() }
+                MetadataRow("Elementos en historial", history.size.toString())
+                MetadataRow("Favoritos guardados", favorites.size.toString())
+                MetadataRow("Servidor interno", "Ktor · localhost:8787")
+                MetadataRow("Cuenta de usuario", "No requerida")
+            }
+        }
+        item {
+            Text("SolracPlay · 0.2.0", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                fontSize = 11.sp, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp))
+        }
+    }
+}
+
+@Composable
+private fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(title, color = Accent, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+            content()
+        }
+    }
+}
+
+@Composable
+private fun PreferenceDropdown(
+    label: String,
+    selected: String,
+    options: List<String>,
+    onSelected: (String) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Column {
+        Text(label, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+        Box {
+            OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(selected, modifier = Modifier.weight(1f))
+                Text("⌄")
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                options.forEach { option ->
+                    DropdownMenuItem(text = { Text(option) }, onClick = {
+                        expanded = false
+                        onSelected(option)
+                    })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreferenceSwitch(label: String, checked: Boolean, onChecked: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, modifier = Modifier.weight(1f).padding(end = 12.dp), fontSize = 14.sp)
+        Switch(checked = checked, onCheckedChange = onChecked)
     }
 }
 
