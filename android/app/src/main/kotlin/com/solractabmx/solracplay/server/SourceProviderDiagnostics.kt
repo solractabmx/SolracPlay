@@ -42,6 +42,11 @@ object SourceProviderDiagnostics {
     }
 
     @Synchronized
+    fun recordSkipped(providerId: String, durationMs: Long, reason: String) {
+        update(providerId, "PAUSED", durationMs, 0, reason.take(240))
+    }
+
+    @Synchronized
     private fun update(providerId: String, status: String, durationMs: Long, resultCount: Int, error: String) {
         if (SourceProviderRegistry.find(providerId) == null) return
         val previous = read(providerId)
