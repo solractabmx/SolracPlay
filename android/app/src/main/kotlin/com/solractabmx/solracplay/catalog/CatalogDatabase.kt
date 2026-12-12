@@ -207,6 +207,31 @@ class CatalogDatabase private constructor(context: Context) :
         )
     }
 
+    /**
+     * Saves a complete series metadata snapshot atomically. If any row fails,
+     * SQLite rolls back the item, seasons, episodes, credits and provenance together.
+     */
+    fun saveSeriesBundle(
+        item: CatalogItem,
+        seasons: List<CatalogSeason>,
+        episodes: List<CatalogEpisode>,
+        credits: List<CatalogCredit>,
+        provenance: CatalogMetadataProvenance
+    ) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            saveItem(item)
+            seasons.forEach(::saveSeason)
+            episodes.forEach(::saveEpisode)
+            credits.forEach(::saveCredit)
+            saveMetadataProvenance(provenance)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun saveMetadataProvenance(record: CatalogMetadataProvenance) {
         val values = ContentValues().apply {
             put("id", record.id)
