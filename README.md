@@ -39,7 +39,7 @@ Internet Archive, Wikimedia Commons y NASA Image and Video Library se consultan 
 - `server/` y `web/` se mantienen como módulos independientes para desarrollo y expansión futura.
 
 ## Estado de desarrollo
-Versión de trabajo: **0.15.0** (selección inteligente y deduplicación de fuentes).
+Versión de trabajo: **0.16.0** (caché local inteligente de metadatos).
 
 Implementado en esta etapa:
 - Servidor Ktor local.
@@ -130,3 +130,12 @@ El Centro de proveedores registra las consultas reales de catálogo: estado, lat
 - Cada candidato incluye una explicación breve del orden asignado.
 - La puntuación técnica nunca acredita derechos ni compatibilidad de reproducción; todos los candidatos continúan como `REVIEW_REQUIRED` y `playable=false`.
 - Versión Android: `versionCode 9`, `versionName 0.15.0`.
+
+
+## Caché local inteligente (0.16.0)
+- Guarda únicamente metadatos de descubrimiento en almacenamiento privado del dispositivo; no guarda streams ni permisos de reproducción.
+- Las búsquedas normales usan caché fresca durante 6 horas y conservan copias recuperables hasta 7 días para contingencias de conexión.
+- El botón Actualizar fuerza una consulta de red; si falla, la app puede mostrar la copia local disponible y advertir que está desactualizada.
+- Mantiene hasta 40 consultas recientes y elimina entradas caducadas.
+- Las respuestas recuperadas vuelven a conservar REVIEW_REQUIRED y playable=false.
+- Android versionCode 10 / versionName 0.16.0.
