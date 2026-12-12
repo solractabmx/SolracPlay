@@ -135,3 +135,5 @@ El perfil se calcula en el dispositivo con favoritos, historial local, progreso 
 
 ## Revisión de fuentes (0.17.1)
 La elegibilidad de reproducción requiere estado de derechos explícitamente verificado, página de origen HTTPS, licencia HTTPS, stream HTTPS, fecha de comprobación y transporte ONLINE. Un fallo de conectividad deshabilita la reproducción. Una comprobación posterior satisfactoria puede restaurar la elegibilidad técnica solo si la evidencia de derechos continúa completa; nunca convierte REVIEW_REQUIRED en autorizado. La ficha de películas usa el reproductor integrado para fuentes guardadas que cumplen todas estas condiciones.
+
+- SolracPlay local health endpoint reports version 0.17.1.
